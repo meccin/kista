@@ -19,6 +19,18 @@ struct MainView: View {
     }
     .tint(.kistaAccent)
     .frame(minWidth: 820, minHeight: 520)
+    // Always a (transparent) toolbar: it makes the title bar 52 pt, which puts the window buttons inside the sidebar
+    // panel, level with the title row, whether or not a project is selected.
+    .toolbar { ToolbarItem { Color.clear.frame(width: 1, height: 1) }.sharedBackgroundVisibility(.hidden) }
+    .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+    .toolbar(removing: .title)
+    // In the Dock while the window is open; back to menu bar only when it closes.
+    .onAppear {
+      guard store.demo == nil else { return }
+      NSApp.setActivationPolicy(.regular)
+      NSApp.activate()
+    }
+    .onDisappear { if store.demo == nil { NSApp.setActivationPolicy(.accessory) } }
     .alert("Kista", isPresented: Binding(get: { store.message != nil }, set: { _ in store.message = nil })) {
     } message: { Text(store.message ?? "") }
   }
@@ -78,8 +90,6 @@ struct Workspace: View {
     }
     .background(Color.kistaWindow)
     .ignoresSafeArea(.container, edges: .top) // draw under the toolbar, next to the window buttons
-    .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-    .toolbar(removing: .title)
     .sheet(item: $sheet) { SheetHost(kind: $0, sheet: $sheet) }
     .onAppear(perform: openDemoSheet)
     .onChange(of: dialog) { if dialog != nil { draft = currentName } } // never reset on dismiss: the action may run after
