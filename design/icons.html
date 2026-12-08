@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kista: icons</title>
+<style>
+  :root {
+    --bg: #f5f5f7; --card: #fff; --ink: #1d1d1f; --muted: #6e6e73; --line: rgba(0,0,0,.08);
+    --accent: #0a84ff; color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161618; --card: #232326; --ink: #f5f5f7; --muted: #a1a1a6; --line: rgba(255,255,255,.09); }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; padding-bottom: 96px; }
+  main { max-width: 1280px; margin: 0 auto; padding: 40px 28px; }
+  h1 { font-size: 30px; letter-spacing: -.02em; margin: 0 0 6px; }
+  h2 { font-size: 20px; letter-spacing: -.01em; margin: 48px 0 6px; }
+  .lead, .hint { color: var(--muted); margin: 0 0 18px; max-width: 760px; }
+
+  /* preview */
+  .preview { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; margin-top: 26px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .panel h3 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .wall { border-radius: 12px; overflow: hidden; position: relative; }
+  .wall.light { background: linear-gradient(135deg, #b8d4f0, #e9d9f2 55%, #f6e3cf); }
+  .wall.dark { background: linear-gradient(135deg, #0f1c33, #2a1d3d 55%, #3b2a22); }
+  .menubar { height: 30px; display: flex; align-items: center; gap: 18px; padding: 0 14px; font-size: 13px;
+             backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+  .light .menubar { background: rgba(255,255,255,.55); color: #000; }
+  .dark .menubar { background: rgba(20,20,22,.55); color: #fff; }
+  .menubar b { font-weight: 700; }
+  .menubar .spacer { flex: 1; }
+  .menubar svg { width: 18px; height: 18px; display: block; }
+  .menubar .kista { padding: 3px 5px; border-radius: 5px; }
+  .light .menubar .kista { background: rgba(0,0,0,.08); }
+  .dark .menubar .kista { background: rgba(255,255,255,.14); }
+  .states { display: flex; gap: 6px; margin: 12px 0 2px; }
+  .states button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line);
+                   background: transparent; color: var(--ink); cursor: pointer; }
+  .states button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .wall + .wall { margin-top: 10px; }
+  .menuarea { height: 190px; position: relative; }
+  .menu { position: absolute; top: 4px; min-width: 190px; padding: 5px; border-radius: 10px; font-size: 13px;
+          backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .light .menu { background: rgba(246,246,248,.88); color: #000; border: 1px solid rgba(0,0,0,.08); }
+  .dark .menu { background: rgba(44,44,48,.88); color: #fff; border: 1px solid rgba(255,255,255,.12); }
+  .menu div { padding: 3px 10px; border-radius: 5px; display: flex; justify-content: space-between; gap: 16px; }
+  .menu div:first-child { background: #0a84ff; color: #fff; }
+  .menu hr { border: 0; height: 1px; margin: 5px 10px; background: currentColor; opacity: .15; }
+
+  .dockwall { height: 262px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 18px 0 10px; }
+  .desk { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; }
+  .light .desk { color: #1d1d1f; } .dark .desk { color: #fff; }
+  .desk span { padding: 1px 7px; border-radius: 4px; background: rgba(10,132,255,.9); color: #fff; }
+  .dock { display: flex; gap: 10px; padding: 8px 10px 12px; border-radius: 22px; align-items: flex-end;
+          backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+  .light .dock { background: rgba(255,255,255,.4); border: 1px solid rgba(255,255,255,.6); }
+  .dark .dock { background: rgba(40,40,44,.45); border: 1px solid rgba(255,255,255,.12); }
+  .dock .it { position: relative; }
+  .dock .it.me::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 4px; height: 4px; margin-left: -2px;
+                        border-radius: 50%; background: currentColor; opacity: .7; }
+  .light .dock { color: #000; } .dark .dock { color: #fff; }
+  .appicon { display: block; filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); }
+
+  /* cards */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; cursor: pointer;
+          transition: transform .12s, box-shadow .12s, border-color .12s; position: relative; }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+  .card.sel { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .card.sel::before { content: "Escolhido"; position: absolute; top: 12px; right: 12px; font-size: 11px; font-weight: 600;
+                      color: #fff; background: var(--accent); padding: 2px 8px; border-radius: 999px; }
+  .code { font: 600 12px ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); }
+  .name { font-weight: 650; font-size: 16px; margin: 2px 0 2px; }
+  .desc { color: var(--muted); font-size: 13.5px; margin: 0; min-height: 60px; }
+  .big { display: flex; justify-content: center; padding: 6px 0 12px; }
+  .sizes { display: flex; align-items: flex-end; gap: 14px; justify-content: center; padding: 10px 0 4px; border-top: 1px solid var(--line); margin-top: 10px; }
+  .sizes div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+  .pair { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 12px; }
+  .tile { border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 8px; font-size: 11px; }
+  .tile.l { background: #ececef; color: #000; } .tile.d { background: #2c2c30; color: #fff; }
+  .tile svg { width: 40px; height: 40px; }
+  .tile span { opacity: .65; }
+
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 28px; display: flex; align-items: center; gap: 16px;
+         background: color-mix(in srgb, var(--card) 85%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+         border-top: 1px solid var(--line); }
+  .bar strong { font-weight: 650; }
+  .bar button { font: inherit; font-weight: 600; border: 0; background: var(--accent); color: #fff; padding: 8px 16px; border-radius: 10px; cursor: pointer; }
+  .bar .ok { color: var(--muted); font-size: 13px; }
+  @media (max-width: 900px) { .preview { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kista: app icon and menu bar icon</h1>
+  <p class="lead">Click a card to pick it. The preview at the top shows the pick (or the card under the mouse) in the menu bar and the Dock,
+    light and dark. Kista is Old Norse for chest; ᚲ (kaunan) is the K rune. <b>Chosen: A2 (app) and B6 (menu bar).</b></p>
+
+  <section class="preview">
+    <div class="panel">
+      <h3>Menu bar</h3>
+      <div class="wall light"><div class="menubar" data-bar></div><div class="menuarea" data-menu></div></div>
+      <div class="wall dark"><div class="menubar" data-bar></div><div class="menuarea" data-menu></div></div>
+      <div class="states" id="states">
+        <button data-s="locked">Locked</button>
+        <button data-s="unlocked" class="on">Unlocked</button>
+        <button data-s="active">Environment on</button>
+      </div>
+      <p class="hint" style="margin:8px 0 0;font-size:13px">Same rule for every option: locked = dimmed outline, unlocked = outline,
+        environment on = solid. You can tell at a glance whether variables are live.</p>
+    </div>
+    <div class="panel">
+      <h3>Dock and Finder</h3>
+      <div class="wall light dockwall" data-dock></div>
+      <div class="wall dark dockwall" data-dock></div>
+    </div>
+  </section>
+
+  <h2>App icon</h2>
+  <p class="hint">Shown in the Dock, Finder, ⌘Tab and the Touch ID prompt. The small sizes show what survives at 32 and 16 px.</p>
+  <div class="grid" id="apps"></div>
+
+  <h2>Menu bar icon</h2>
+  <p class="hint">Monochrome, as macOS expects (a template image: the system paints it black or white). In the vault's three states.</p>
+  <div class="grid" id="bars"></div>
+</main>
+
+<div class="bar">
+  <div>Pick: <strong id="pickApp">app —</strong> · <strong id="pickBar">menu bar —</strong></div>
+  <button id="copy">Copy pick</button>
+  <span class="ok" id="ok"></span>
+</div>
+
+<script>
+let n = 0; const uid = () => 'k' + (++n);
+
+// macOS squircle (superellipse) on the 1024 grid: an 824 body, centered.
+function squircle(cx = 512, cy = 512, r = 412, e = 5) {
+  let d = '';
+  for (let i = 0; i < 128; i++) {
+    const t = i / 128 * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+    const x = cx + r * Math.sign(c) * Math.abs(c) ** (2 / e), y = cy + r * Math.sign(s) * Math.abs(s) ** (2 / e);
+    d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+  }
+  return d + 'Z';
+}
+const SQ = squircle();
+const lg = (id, a, b, x2 = 0, y2 = 1) =>
+  `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+
+// Each icon gets a unique id (u) so gradients/masks do not collide between copies.
+const APPS = [
+  { code: 'A1', name: 'Oak chest', pair: 'B1',
+    desc: 'The chest itself: wood, iron straps and a brass lock. Illustrative and warm.',
+    bg: ['#22324d', '#0e1624'],
+    art: u => `
+      <defs>${lg('w' + u, '#bb7a42', '#7a4220')}${lg('wl' + u, '#cf9255', '#8d532a')}${lg('i' + u, '#636b77', '#2b3037')}${lg('b' + u, '#f7d684', '#ad7a27')}
+        <clipPath id="ch${u}"><path d="M232 478V398C232 336 352 300 512 300S792 336 792 398V478Z"/><rect x="232" y="470" width="560" height="292" rx="22"/></clipPath></defs>
+      <ellipse cx="512" cy="776" rx="310" ry="26" fill="#000" opacity=".35"/>
+      <rect x="232" y="470" width="560" height="292" rx="22" fill="url(#w${u})"/>
+      <path d="M232 573H792M232 668H792" stroke="#4e2a12" stroke-width="7" opacity=".5"/>
+      <path d="M232 478V398C232 336 352 300 512 300S792 336 792 398V478Z" fill="url(#wl${u})"/>
+      <path d="M266 394C266 350 372 322 512 322S758 350 758 394" fill="none" stroke="#fff" stroke-width="7" opacity=".22"/>
+      <g clip-path="url(#ch${u})" fill="url(#i${u})"><rect x="296" y="290" width="50" height="480"/><rect x="678" y="290" width="50" height="480"/></g>
+      <rect x="218" y="460" width="588" height="36" rx="9" fill="url(#i${u})"/>
+      <g fill="#aab1ba">${[360, 560, 700].map(y => `<circle cx="321" cy="${y}" r="9"/><circle cx="703" cy="${y}" r="9"/>`).join('')}</g>
+      <rect x="456" y="438" width="112" height="132" rx="20" fill="url(#b${u})" stroke="#74511a" stroke-width="5"/>
+      <circle cx="512" cy="490" r="18" fill="#2a1a0c"/><path d="M501 498H523L530 540H494Z" fill="#2a1a0c"/>` },
+
+  { code: 'A2', name: 'Rune ᚲ', pair: 'B2',
+    desc: 'Kaunan, the K rune, engraved in gold inside a seal. Minimal, reads well at any size.',
+    bg: ['#13606f', '#072a33'],
+    art: u => `
+      <defs><linearGradient id="g${u}" x1="0" y1="300" x2="0" y2="724" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe49e"/><stop offset="1" stop-color="#c38a2c"/></linearGradient></defs>
+      <circle cx="512" cy="512" r="300" fill="none" stroke="#e9c46a" stroke-width="14" opacity=".45"/>
+      <circle cx="512" cy="512" r="268" fill="none" stroke="#e9c46a" stroke-width="4" opacity=".25"/>
+      <g fill="#e9c46a" opacity=".7"><circle cx="512" cy="212" r="13"/><circle cx="812" cy="512" r="13"/><circle cx="512" cy="812" r="13"/><circle cx="212" cy="512" r="13"/></g>
+      <polyline points="630,318 420,512 630,706" fill="none" stroke="#021619" stroke-width="112" opacity=".55" transform="translate(9 14)"/>
+      <polyline points="630,318 420,512 630,706" fill="none" stroke="url(#g${u})" stroke-width="112"/>
+      <polyline points="630,318 420,512 630,706" fill="none" stroke="#9c6a1c" stroke-width="16" opacity=".55"/>` },
+
+  { code: 'A3', name: 'Runestone', pair: 'B6',
+    desc: 'A runestone under the moon, with the ochre serpent band and a carved ᚲ. Very Nordic.',
+    bg: ['#4e7096', '#1b2a3d'],
+    art: u => `
+      <defs>${lg('s' + u, '#c1c5c9', '#646a70', 1, 0)}</defs>
+      <circle cx="736" cy="268" r="48" fill="#f4ecd8" opacity=".92"/>
+      <g fill="#fff" opacity=".7"><circle cx="300" cy="240" r="5"/><circle cx="420" cy="180" r="4"/><circle cx="640" cy="170" r="4"/><circle cx="820" cy="390" r="4"/><circle cx="230" cy="380" r="4"/></g>
+      <path d="M90 752Q512 690 934 752V940H90Z" fill="#203021"/>
+      <ellipse cx="514" cy="790" rx="190" ry="20" fill="#000" opacity=".3"/>
+      <path d="M360 792C338 640 346 430 398 318C440 226 584 214 634 300C688 392 694 640 668 792Z" fill="url(#s${u})"/>
+      <path d="M394 762C378 640 382 452 422 352C454 278 566 270 604 336C646 412 650 622 636 762" fill="none" stroke="#b5452f" stroke-width="22" stroke-linecap="round"/>
+      <polyline points="566,452 476,540 566,628" fill="none" stroke="#b5452f" stroke-width="30"/>` },
+
+  { code: 'A4', name: 'Viking shield', pair: 'B4',
+    desc: 'A quartered round shield; the iron boss in the middle is the lock.',
+    bg: ['#1f2635', '#0d1118'],
+    art: u => `
+      <defs><clipPath id="c${u}"><circle cx="512" cy="512" r="318"/></clipPath>
+        <radialGradient id="r${u}" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#e3e7eb"/><stop offset="1" stop-color="#4b5058"/></radialGradient>
+        <filter id="f${u}"><feGaussianBlur stdDeviation="16"/></filter></defs>
+      <circle cx="512" cy="530" r="320" fill="#000" opacity=".45" filter="url(#f${u})"/>
+      <g clip-path="url(#c${u})">
+        <rect x="194" y="194" width="318" height="318" fill="#a3302a"/><rect x="512" y="194" width="318" height="318" fill="#eadcbc"/>
+        <rect x="194" y="512" width="318" height="318" fill="#eadcbc"/><rect x="512" y="512" width="318" height="318" fill="#a3302a"/>
+        <g stroke="#000" stroke-width="4" opacity=".16">${[258, 322, 386, 450, 574, 638, 702, 766].map(x => `<line x1="${x}" y1="190" x2="${x}" y2="834"/>`).join('')}</g>
+      </g>
+      <circle cx="512" cy="512" r="318" fill="none" stroke="#5c626b" stroke-width="30"/>
+      <g fill="#b0b7bf">${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<circle cx="${(512 + 318 * Math.cos(a)).toFixed(1)}" cy="${(512 + 318 * Math.sin(a)).toFixed(1)}" r="8"/>`; }).join('')}</g>
+      <circle cx="512" cy="512" r="98" fill="url(#r${u})" stroke="#2b2f35" stroke-width="6"/>
+      <circle cx="512" cy="498" r="20" fill="#14171b"/><path d="M500 506H524L531 552H493Z" fill="#14171b"/>` },
+
+  { code: 'A5', name: 'Keyhole plate', pair: 'B3',
+    desc: 'An ornate brass plate with the keyhole. Classic, like an old safe.',
+    bg: ['#353a43', '#14171b'],
+    art: u => `
+      <defs><linearGradient id="b${u}" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#f9dd92"/><stop offset=".55" stop-color="#d4a447"/><stop offset="1" stop-color="#9c6b1d"/></linearGradient></defs>
+      <path d="M512 190C600 300 640 380 640 512S600 724 512 834C424 724 384 644 384 512S424 300 512 190Z" fill="#000" opacity=".35" transform="translate(8 16)"/>
+      <path d="M512 190C600 300 640 380 640 512S600 724 512 834C424 724 384 644 384 512S424 300 512 190Z" fill="url(#b${u})" stroke="#6e4c12" stroke-width="6"/>
+      <path d="M512 190C600 300 640 380 640 512S600 724 512 834C424 724 384 644 384 512S424 300 512 190Z" fill="none" stroke="#8a6219" stroke-width="6" opacity=".7" transform="translate(512 512) scale(.84) translate(-512 -512)"/>
+      ${[300, 724].map(y => `<circle cx="512" cy="${y}" r="21" fill="#b98a33" stroke="#6e4c12" stroke-width="4"/><line x1="498" y1="${y - 10}" x2="526" y2="${y + 10}" stroke="#6e4c12" stroke-width="5"/>`).join('')}
+      <circle cx="512" cy="468" r="54" fill="#1a1209"/><path d="M486 496H538L558 612H466Z" fill="#1a1209"/>` },
+
+  { code: 'A6', name: 'Aurora with $', pair: 'B1',
+    desc: 'A white chest under the northern lights, with the $ of an environment variable. More "dev app".',
+    bg: ['#061826', '#0c2f42'],
+    art: u => `
+      <defs><filter id="f${u}" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="38"/></filter></defs>
+      <path d="M40 430C250 300 420 520 620 380C780 270 900 330 990 300V470C880 500 780 440 620 540C420 680 250 470 40 590Z" fill="#3ddc97" opacity=".75" filter="url(#f${u})"/>
+      <path d="M40 300C260 220 430 390 640 260C800 170 900 220 990 190V300C880 330 790 300 640 380C430 500 260 340 40 420Z" fill="#7c5cff" opacity=".55" filter="url(#f${u})"/>
+      <g fill="#fff" opacity=".75"><circle cx="250" cy="210" r="4"/><circle cx="760" cy="160" r="5"/><circle cx="880" cy="420" r="4"/><circle cx="170" cy="520" r="4"/></g>
+      <path d="M300 532V462C300 412 392 384 512 384S724 412 724 462V532Z" fill="#f5f7fa"/>
+      <rect x="300" y="524" width="424" height="246" rx="22" fill="#f5f7fa"/>
+      <rect x="300" y="520" width="424" height="18" fill="#0c2f42" opacity=".85"/>
+      <text x="512" y="712" text-anchor="middle" font-family="SF Mono, ui-monospace, Menlo, monospace" font-weight="800" font-size="170" fill="#0c2f42">$</text>` },
+
+  { code: 'A7', name: 'Rune key', pair: 'B5',
+    desc: 'An old silver key with ᚲ in its bow, on forest green.',
+    bg: ['#14352d', '#08171a'],
+    art: u => `
+      <defs>${lg('s' + u, '#f1f3f6', '#8a929b')}
+        <radialGradient id="r${u}"><stop offset="0" stop-color="#3ddc97" stop-opacity=".28"/><stop offset="1" stop-color="#3ddc97" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="512" cy="512" r="360" fill="url(#r${u})"/>
+      <g transform="rotate(-45 512 512)">
+        <g transform="translate(6 16)" opacity=".4" fill="#000"><circle cx="300" cy="512" r="144"/><rect x="400" y="486" width="400" height="52" rx="10"/><path d="M700 538H800V646H760V604H736V646H700Z"/></g>
+        <circle cx="300" cy="512" r="118" fill="none" stroke="url(#s${u})" stroke-width="52"/>
+        <polyline points="328,456 276,512 328,568" fill="none" stroke="url(#s${u})" stroke-width="24" transform="rotate(45 300 512)"/>
+        <rect x="408" y="486" width="392" height="52" rx="10" fill="url(#s${u})"/>
+        <rect x="420" y="462" width="28" height="100" rx="9" fill="url(#s${u})"/>
+        <path d="M700 538H800V646H760V604H736V646H700Z" fill="url(#s${u})"/>
+      </g>` },
+
+  { code: 'A8', name: 'Key K', pair: 'B7',
+    desc: 'Monogram: the K is a key, bow on top and teeth below. Light, typographic.',
+    bg: ['#f6f1e6', '#e0d3ba'],
+    art: u => `
+      <g fill="#1e3a5f" stroke="#1e3a5f">
+        <circle cx="400" cy="262" r="70" fill="none" stroke-width="52"/>
+        <rect x="372" y="322" width="56" height="458" stroke="none"/>
+        <rect x="314" y="674" width="60" height="32" stroke="none"/><rect x="314" y="730" width="60" height="50" stroke="none"/>
+        <line x1="420" y1="590" x2="690" y2="318" stroke-width="58"/>
+        <line x1="492" y1="518" x2="700" y2="780" stroke-width="58"/>
+      </g>` },
+];
+
+// Menu bar: 22×22, currentColor. outline = locked (dimmed) and unlocked; filled = environment on.
+const S = 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
+const masked = (u, white, black) => `<defs><mask id="m${u}" maskUnits="userSpaceOnUse" x="0" y="0" width="22" height="22">
+  <rect width="22" height="22" fill="#000"/><g fill="#fff" stroke="#fff">${white}</g><g fill="#000" stroke="#000">${black}</g></mask></defs>
+  <rect width="22" height="22" fill="currentColor" mask="url(#m${u})"/>`;
+const chestLid = 'M3.5 10V8.2C3.5 6 6.8 4.8 11 4.8S18.5 6 18.5 8.2V10';
+const KEYHOLE = '<circle cx="11" cy="9.3" r="2.3"/><path d="M9.9 10.5H12.1L12.8 15H9.2Z"/>';
+const RUNE = (w = 1.8) => `<polyline points="13.3,6.2 8.7,11 13.3,15.8" fill="none" stroke-width="${w}" stroke-linejoin="miter"/>`;
+const STONE = 'M7 18C6.4 14.2 6.6 8.5 8 6C9.1 3.8 12.9 3.6 14.1 5.8C15.5 8.3 15.7 14.2 15 18Z';
+const KEY = '<circle cx="6.3" cy="11" r="3.4"/><path d="M9.7 11H19M16 11V14M18.4 11V13.4"/>';
+const KMONO = '<circle cx="8.3" cy="5" r="1.9"/><path d="M8.3 6.9V18M8.3 13.2L15 5.8M10.6 11L15.2 18"/>';
+
+const BARS = [
+  { code: 'B1', name: 'Chest', pair: 'A1 · A6', desc: 'A closed chest with its lock plate.',
+    outline: () => `<g ${S}><path d="${chestLid}"/><rect x="3.5" y="10" width="15" height="7.6" rx="1.4"/></g><rect x="9.6" y="8.8" width="2.8" height="3.6" rx=".6" fill="currentColor"/>`,
+    filled: u => masked(u, `<path d="${chestLid}H3.5Z" stroke-width="1.6"/><rect x="3.5" y="10" width="15" height="7.6" rx="1.4" stroke-width="1.6"/>`,
+      `<path d="M2 10.4H20" stroke-width="1.1"/><rect x="9.3" y="8.5" width="3.4" height="4.2" rx=".7" stroke="none"/>`) },
+  { code: 'B2', name: 'Rune ᚲ', pair: 'A2', desc: 'The K rune inside a round seal.',
+    outline: () => `<g ${S}><circle cx="11" cy="11" r="8.2"/></g><g stroke="currentColor">${RUNE()}</g>`,
+    filled: u => masked(u, '<circle cx="11" cy="11" r="9"/>', RUNE(2)) },
+  { code: 'B3', name: 'Keyhole', pair: 'A5', desc: 'A keyhole in a rounded square.',
+    outline: () => `<rect x="3.5" y="3.5" width="15" height="15" rx="4.2" ${S}/><g fill="currentColor">${KEYHOLE}</g>`,
+    filled: u => masked(u, '<rect x="2.8" y="2.8" width="16.4" height="16.4" rx="4.8"/>', KEYHOLE) },
+  { code: 'B4', name: 'Shield', pair: 'A4', desc: 'A round shield with planks and the boss in the middle.',
+    outline: () => `<g ${S}><circle cx="11" cy="11" r="8"/><path d="M7 5.2V16.8M15 5.2V16.8" stroke-width="1"/></g><circle cx="11" cy="11" r="2.7" fill="currentColor"/>`,
+    filled: u => masked(u, '<circle cx="11" cy="11" r="8.8"/>', '<path d="M7 4.5V17.5M15 4.5V17.5" fill="none" stroke-width="1"/><circle cx="11" cy="11" r="3.4" stroke="none"/><circle cx="11" cy="11" r="1.6" fill="#fff" stroke="none"/>') },
+  { code: 'B5', name: 'Key', pair: 'A7', desc: 'An old key; when on, a disc with the key cut out.',
+    outline: () => `<g ${S}>${KEY}</g>`,
+    filled: u => masked(u, '<circle cx="11" cy="11" r="9"/>', `<g fill="none" stroke-width="1.6" stroke-linecap="round" transform="translate(11 11) scale(.72) translate(-11.7 -11)">${KEY}</g>`) },
+  { code: 'B6', name: 'Runestone', pair: 'A3', desc: 'A runestone with a carved ᚲ and the ground line.',
+    outline: () => `<g ${S}><path d="${STONE}"/><path d="M3.5 18H18.5"/></g><g stroke="currentColor"><polyline points="12.6,8.6 10,11.2 12.6,13.8" fill="none" stroke-width="1.4"/></g>`,
+    filled: u => masked(u, `<path d="${STONE}" stroke-width="1.6"/><path d="M3.5 18H18.5" fill="none" stroke-width="1.6" stroke-linecap="round"/>`,
+      '<polyline points="12.6,8.6 10,11.2 12.6,13.8" fill="none" stroke-width="1.6"/>') },
+  { code: 'B7', name: 'Key K', pair: 'A8', desc: 'The key-K monogram; when on, a square with the K cut out.',
+    outline: () => `<g ${S}>${KMONO}</g>`,
+    filled: u => masked(u, '<rect x="2.6" y="2.6" width="16.8" height="16.8" rx="4.6"/>', `<g fill="none" stroke-width="1.6" stroke-linecap="round" transform="translate(11 11) scale(.74) translate(-11.6 -11.6)">${KMONO}</g>`) },
+];
+
+const appSVG = (a, px) => { const u = uid(); return `<svg class="appicon" width="${px}" height="${px}" viewBox="0 0 1024 1024" aria-label="${a.name}">
+  <defs><clipPath id="q${u}"><path d="${SQ}"/></clipPath>${lg('bg' + u, a.bg[0], a.bg[1])}
+  <linearGradient id="hl${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+  <g clip-path="url(#q${u})"><rect width="1024" height="1024" fill="url(#bg${u})"/>${a.art(u)}<rect width="1024" height="1024" fill="url(#hl${u})"/></g>
+  <path d="${SQ}" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="4"/></svg>`; };
+
+const barSVG = (b, state) => {
+  const u = uid(), inner = state === 'active' ? b.filled(u) : b.outline(u);
+  return `<svg viewBox="0 0 22 22" style="opacity:${state === 'locked' ? .42 : 1}">${inner}</svg>`;
+};
+
+// Generic menu bar icons, for context.
+const WIFI = '<svg viewBox="0 0 22 22"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 8.6a11.5 11.5 0 0 1 16 0"/><path d="M6 11.8a7.2 7.2 0 0 1 10 0"/></g><circle cx="11" cy="15.4" r="1.7" fill="currentColor"/></svg>';
+const BATT = '<svg viewBox="0 0 26 22" style="width:24px"><rect x="1.5" y="6.5" width="20" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/><rect x="3.3" y="8.3" width="13" height="6.4" rx="1.6" fill="currentColor"/><path d="M23.3 9.5v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".5"/></svg>';
+const CC = '<svg viewBox="0 0 22 22"><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4.5" width="16" height="5" rx="2.5"/><rect x="3" y="12.5" width="16" height="5" rx="2.5"/></g><circle cx="16.5" cy="7" r="1.6" fill="currentColor"/><circle cx="5.5" cy="15" r="1.6" fill="currentColor"/></svg>';
+
+const DOCK_OTHERS = [['#5ac8fa', '#0a84ff'], ['#ffd60a', '#ff9f0a'], ['#30d158', '#248a3d'], ['#bf5af2', '#5e5ce6']];
+const blank = ([a, b]) => ({ name: '', bg: [a, b], art: () => '<circle cx="512" cy="512" r="170" fill="#fff" opacity=".85"/>' });
+
+let state = 'unlocked';
+const saved = JSON.parse(localStorage.getItem('kista-icons') || '{}');
+let pick = { app: saved.app || 'A2', bar: saved.bar || 'B6' }, hover = { app: null, bar: null };
+const cur = k => (k === 'app' ? APPS : BARS).find(x => x.code === (hover[k] || pick[k])) || (k === 'app' ? APPS[0] : BARS[0]);
+
+function renderPreview() {
+  const b = cur('bar'), a = cur('app');
+  document.querySelectorAll('[data-bar]').forEach(el => {
+    el.innerHTML = `<span style="font-size:15px"></span><b>Finder</b><span>File</span><span>Edit</span><span>View</span>
+      <span class="spacer"></span><span class="kista">${barSVG(b, state)}</span>${WIFI}${BATT}${CC}<span>Mon Dec 8 11:42</span>`;
+  });
+  const items = state === 'locked' ? ['Unlock…', '-', 'Open Kista…', '-', 'Quit']
+    : [state === 'active' ? 'Demo · local|▸' : 'Demo|▸', 'Atlas|▸', '-', 'Lock', 'Open Kista…', '-', 'Quit'];
+  document.querySelectorAll('[data-menu]').forEach(el => {
+    el.innerHTML = `<div class="menu">${items.map(t => t === '-' ? '<hr>' : `<div>${t.split('|').map(x => `<span>${x}</span>`).join('')}</div>`).join('')}</div>`;
+    const k = el.parentElement.querySelector('.kista');
+    el.firstChild.style.left = Math.max(8, k.offsetLeft - 4) + 'px';
+  });
+  document.querySelectorAll('[data-dock]').forEach(el => {
+    const icons = [DOCK_OTHERS[0], DOCK_OTHERS[1], null, DOCK_OTHERS[2], DOCK_OTHERS[3]]
+      .map(c => c ? `<div class="it">${appSVG(blank(c), 56)}</div>` : `<div class="it me">${appSVG(a, 56)}</div>`).join('');
+    el.innerHTML = `<div class="desk">${appSVG(a, 96)}<span>Kista</span></div><div class="dock">${icons}</div>`;
+  });
+}
+
+function renderCards() {
+  document.getElementById('apps').innerHTML = APPS.map(a => `
+    <div class="card${pick.app === a.code ? ' sel' : ''}" data-k="app" data-c="${a.code}">
+      <div class="code">${a.code}</div><div class="name">${a.name}</div><p class="desc">${a.desc}</p>
+      <div class="big">${appSVG(a, 176)}</div>
+      <div class="sizes">${[64, 32, 16].map(s => `<div>${appSVG(a, s)}${s}px</div>`).join('')}</div>
+      <div class="pair">Pairs with menu bar ${a.pair}</div>
+    </div>`).join('');
+  const label = { locked: 'locked', unlocked: 'unlocked', active: 'on' };
+  document.getElementById('bars').innerHTML = BARS.map(b => `
+    <div class="card${pick.bar === b.code ? ' sel' : ''}" data-k="bar" data-c="${b.code}">
+      <div class="code">${b.code}</div><div class="name">${b.name}</div><p class="desc">${b.desc}</p>
+      ${['l', 'd'].map(t => `<div class="tiles">${['locked', 'unlocked', 'active'].map(s => `<div class="tile ${t}">${barSVG(b, s)}<span>${label[s]}</span></div>`).join('')}</div>`).join('')}
+      <div class="pair">Pairs with app ${b.pair}</div>
+    </div>`).join('');
+  document.getElementById('pickApp').textContent = pick.app ? `app ${pick.app} (${APPS.find(x => x.code === pick.app).name})` : 'app —';
+  document.getElementById('pickBar').textContent = pick.bar ? `menu bar ${pick.bar} (${BARS.find(x => x.code === pick.bar).name})` : 'menu bar —';
+}
+
+document.addEventListener('click', e => {
+  const c = e.target.closest('.card');
+  if (c) {
+    pick[c.dataset.k] = c.dataset.c;
+    localStorage.setItem('kista-icons', JSON.stringify(pick));
+    renderCards(); renderPreview();
+  }
+  const s = e.target.closest('#states button');
+  if (s) {
+    state = s.dataset.s;
+    document.querySelectorAll('#states button').forEach(x => x.classList.toggle('on', x === s));
+    renderPreview();
+  }
+});
+document.addEventListener('mouseover', e => {
+  const c = e.target.closest('.card');
+  const next = c ? { [c.dataset.k]: c.dataset.c } : {};
+  if ((next.app || null) !== hover.app || (next.bar || null) !== hover.bar) {
+    hover = { app: next.app || null, bar: next.bar || null };
+    renderPreview();
+  }
+});
+document.getElementById('copy').addEventListener('click', () => {
+  const text = `Kista: ${document.getElementById('pickApp').textContent}, ${document.getElementById('pickBar').textContent}`;
+  navigator.clipboard.writeText(text).then(() => { document.getElementById('ok').textContent = 'Copied. Paste it in the terminal.'; });
+});
+
+renderCards(); renderPreview();
+</script>
+</body>
+</html>

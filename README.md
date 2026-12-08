@@ -1,0 +1,91 @@
+# Kista
+
+A local vault for environment variables on macOS. ("Kista" is Old Norse for chest.)
+
+It replaces the `.env` files in your projects. Variables live in one encrypted file, organized as
+projects → environments (local, staging…) → `KEY=value`. Everything starts off. Turn an environment on and its
+variables appear in fish **only inside that project's folders**. Turn it off, lock the vault, leave the folder or quit
+the app, and they are gone at the next prompt. No `.env` in the repo.
+
+```
+fish prompt ──► kista hook fish ──(Unix socket, 0600)──► Kista.app (menu bar)
+kista run -- cmd ──(same socket)──► gets vars ──► exec(cmd)      memory: open vault + active envs
+                                                                 disk: encrypted vault + key in Keychain
+```
+
+## Requirements
+
+- macOS 27, Xcode (the SwiftUI macros ship with it)
+- [fish](https://fishshell.com) as the shell where you run your projects
+
+## Install
+
+1. **Signing certificate (optional, once).** Keychain Access → Certificate Assistant → Create a Certificate…
+   Name it `Kista Dev`, identity type *Self-Signed Root*, certificate type *Code Signing*. See [Signing](#signing-and-keychain-prompts).
+2. **Build:** `SIGN="Kista Dev" ./build.sh` (or `./build.sh` for ad hoc signing). It installs
+   `~/Applications/Kista.app` and `~/.local/bin/kista`. When `codesign` asks to use the certificate's private key,
+   click **Allow**, not "Always Allow" (see below).
+3. **fish hook:** add to `~/.config/fish/config.fish`:
+   ```fish
+   kista init fish | source
+   ```
+4. Open Kista (runestone in the menu bar) → **Unlock…** (Touch ID or your Mac password).
+
+## Use
+
+- **Project:** "+" in the window. Add the repo folder(s) and the environments, then paste or drop your `.env` into
+  **Import .env…** (it can delete the original afterwards). The **Base** layer applies to every environment; an
+  environment overrides any key it repeats.
+- **Turn on:** menu bar → project → environment. In a terminal inside the folder, press Enter: `echo $DATABASE_URL`.
+  `$KISTA_ACTIVE` holds `project/environment` if you want it in your prompt.
+- **Without touching the shell:** `kista run -- npm run dev` injects into that one process.
+- **Docker Compose:** replace `env_file: .env` with `environment: [DATABASE_URL, …]` (passes values through from the shell).
+- **Export:** **Copy as .env** puts it on the clipboard, marked concealed and cleared after 60 s. To keep a copy or move
+  to another Mac, use **Export Backup…** (a password-encrypted file).
+
+The menu bar icon shows the state: dimmed outline = locked, outline = unlocked with nothing on, solid = an environment is on.
+
+## Security model
+
+- On disk there is only ciphertext: `~/Library/Application Support/Kista/vault`, AES-256-GCM. The key is a generic
+  password in the login Keychain, released to Kista only, after Touch ID or your password.
+- Locks itself when the screen locks, when the Mac sleeps, and after 8 h without input.
+- Hardened runtime, so another process cannot inject code into Kista to read the key.
+- The window is excluded from screenshots and screen sharing.
+- **Not protected:** an environment that is **on**. While the vault is unlocked, any process running as your user can get
+  those variables (`cd folder && kista run -- env`), AI agents included. Off or locked = out of reach.
+- Turning off does not reach processes that are already running: a dev server, container or agent session keeps the
+  values until restarted.
+- Leaving the folder unsets the project's keys. A value you had exported before under the same name does not come back.
+- If the Keychain key is lost, the vault file cannot be read: keep a backup. Kista never overwrites a vault it cannot open.
+
+## Signing and Keychain prompts
+
+The Keychain ties the vault key to the exact app binary unless the app is signed with an Apple-issued certificate
+that has a Team ID. With ad hoc or a self-signed certificate, the first unlock after a rebuild that changed the code
+asks for Keychain access once. **Always Allow** is fine for that prompt: it authorizes that exact build only.
+To never see it, sign with an *Apple Development* certificate (free with an Apple ID in Xcode → Settings → Accounts).
+
+Do not answer "Always Allow" when `codesign` asks for the certificate's private key: anything running as you could
+then sign a fake binary that the Keychain trusts.
+
+## CLI
+
+```
+kista init fish                  print the fish hook
+kista hook fish <state> [keys…]  used by the hook on every prompt
+kista run -- <cmd> [args…]       run cmd with the active environment of the current folder
+```
+
+## Development
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
+```
+
+- `Sources/KistaCore`: model, crypto, `.env` parser, fish script, socket. Covered by `Tests/KistaCoreTests`
+  (the fish test runs a real fish).
+- `Sources/kista`: the CLI, Foundation only so the hook starts fast (~7 ms).
+- `Sources/KistaApp`: the SwiftUI menu bar app.
+- `art/icon.swift` renders `art/icon.png`; the commands in its header turn it into `AppIcon.icns`.
+- `design/`: the icon exploration page (`icons.html`) and the brief for the UI redesign.

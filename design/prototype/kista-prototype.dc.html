@@ -1,0 +1,1346 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Kista — protótipo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:1180px; height:760px; position:relative; overflow:hidden; background:{{c.wall}}; color:{{c.text}}; font-family:-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; font-size:13px; -webkit-font-smoothing:antialiased">
+
+  <!-- Barra de menus do macOS -->
+  <div style="position:absolute; left:0; top:0; width:1180px; height:28px; box-sizing:border-box; padding:0 18px; display:flex; align-items:center; gap:20px; background:{{c.mbBg}}; color:{{c.mbText}}; font-size:13px">
+    <span style="font-weight:700">Kista</span>
+    <span>Arquivo</span>
+    <span>Editar</span>
+    <span>Visualizar</span>
+    <span>Janela</span>
+    <span>Ajuda</span>
+  </div>
+  <button aria-label="Kista na barra de menus" onClick="{{toggleMenu}}" style="position:absolute; left:902px; top:3px; width:32px; height:22px; padding:0; border:0; border-radius:6px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:{{c.mbText}}; background:{{mbBtnBg}}">
+    <sc-if value="{{mbLocked}}" hint-placeholder-val="{{ true }}">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="opacity:0.5"><path d="M4.5 15.5V8a4.5 4.5 0 0 1 9 0v7.5" fill="none" stroke="currentColor" stroke-width="1.6"></path><path d="M2.5 15.6h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path><path d="M10.4 8.4 8.1 10.7l2.3 2.3" fill="none" stroke="currentColor" stroke-width="1.7"></path></svg>
+    </sc-if>
+    <sc-if value="{{mbIdle}}" hint-placeholder-val="{{ false }}">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 15.5V8a4.5 4.5 0 0 1 9 0v7.5" fill="none" stroke="currentColor" stroke-width="1.6"></path><path d="M2.5 15.6h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path><path d="M10.4 8.4 8.1 10.7l2.3 2.3" fill="none" stroke="currentColor" stroke-width="1.7"></path></svg>
+    </sc-if>
+    <sc-if value="{{mbActive}}" hint-placeholder-val="{{ false }}">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.7 15.5V8a5.3 5.3 0 0 1 10.6 0v7.5z" fill="currentColor"></path><path d="M2.5 15.6h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path><path d="M10.4 8.4 8.1 10.7l2.3 2.3" fill="none" stroke="{{c.mbCut}}" stroke-width="1.8"></path></svg>
+    </sc-if>
+  </button>
+  <svg width="17" height="14" viewBox="0 0 17 14" aria-hidden="true" style="position:absolute; left:946px; top:7px; color:{{c.mbText}}"><path d="M1.5 5a10 10 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path><path d="M4 7.8a6.4 6.4 0 0 1 9 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path><circle cx="8.5" cy="11.2" r="1.5" fill="currentColor"></circle></svg>
+  <svg width="26" height="13" viewBox="0 0 26 13" aria-hidden="true" style="position:absolute; left:974px; top:8px; color:{{c.mbText}}"><rect x="0.75" y="0.75" width="22" height="11.5" rx="3.5" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.2"></rect><rect x="2.5" y="2.5" width="15" height="8" rx="2" fill="currentColor"></rect><path d="M24.5 4.5v4" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" stroke-linecap="round"></path></svg>
+  <span style="position:absolute; right:16px; top:0; height:28px; display:flex; align-items:center; font-size:13px; color:{{c.mbText}}">ter. 8 de dez. 13:17</span>
+
+  <!-- Dica quando a janela está fechada -->
+  <sc-if value="{{showDesktopHint}}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute; left:780px; top:40px; display:flex; align-items:center; gap:8px; height:30px; padding:0 14px; border-radius:15px; background:{{c.menu}}; box-shadow:{{c.menuShadow}}; font-size:12px; color:{{c.text}}">
+      <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      O Kista continua aqui, na barra de menus
+    </div>
+  </sc-if>
+
+  <!-- Janela -->
+  <sc-if value="{{s.win}}" hint-placeholder-val="{{ true }}">
+  <div style="position:absolute; left:110px; top:64px; width:960px; height:640px; border-radius:16px; overflow:hidden; display:flex; background:{{c.win}}; box-shadow:{{c.shadow}}">
+
+    <!-- Travado / chave ausente: sem sidebar -->
+    <sc-if value="{{showGate}}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1; display:flex; flex-direction:column; min-width:0">
+        <div style="height:52px; flex:none; display:flex; align-items:center; padding:0 20px">
+          <div style="display:flex; gap:8px">
+            <button aria-label="Fechar janela" onClick="{{closeWin}}" style="width:12px; height:12px; padding:0; border-radius:6px; border:0.5px solid rgba(0,0,0,0.18); background:#FF5F57; cursor:pointer"></button>
+            <span style="width:12px; height:12px; border-radius:6px; box-sizing:border-box; border:0.5px solid rgba(0,0,0,0.18); background:#FEBC2E"></span>
+            <span style="width:12px; height:12px; border-radius:6px; box-sizing:border-box; border:0.5px solid rgba(0,0,0,0.18); background:#28C840"></span>
+          </div>
+        </div>
+
+        <sc-if value="{{showLocked}}" hint-placeholder-val="{{ false }}">
+          <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 80px 64px; text-align:center">
+            <img src="/_blob/efcfebfb8147b986b3bc844e95a5b862" alt="Ícone do Kista" style="width:104px; height:104px">
+            <h1 style="margin:10px 0 0; font-size:22px; line-height:28px; font-weight:600; color:{{c.text}}">O cofre está travado</h1>
+            <p style="margin:8px 0 0; max-width:400px; font-size:13px; line-height:19px; color:{{c.text2}}">Destrave com Touch ID para ver e editar suas variáveis. Enquanto o cofre estiver travado, nenhuma variável chega ao terminal.</p>
+            <button onClick="{{unlock}}" style="margin-top:22px; {{st.btnLgP}}">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 10a7 7 0 0 1 14 0v2"></path><path d="M8.5 19c.7-1.8 1-3.7 1-5.7V10a2.5 2.5 0 0 1 5 0v3.3"></path><path d="M12 11v2.5c0 2.8-.6 5.2-1.8 7.2"></path><path d="M14.6 16.5c-.2 1.5-.6 2.9-1.1 4"></path><path d="M5 14.5v-1M18.8 15.8c-.2 1.3-.5 2.5-.9 3.5"></path><path d="M6.6 18c.5-1.4.9-3 .9-4.7V10"></path></svg>
+              Destravar com Touch ID
+            </button>
+            <button onClick="{{unlock}}" style="margin-top:10px; border:0; background:transparent; padding:4px 8px; font-family:inherit; font-size:13px; cursor:pointer; color:{{c.accentText}}">Usar a senha do Mac…</button>
+            <div style="margin-top:30px; display:flex; align-items:center; gap:6px; font-size:11px; color:{{c.text2}}">
+              <svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7" rx="1.5"></rect><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"></path></svg>
+              Travado ao bloquear a tela, às 12:58
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{showMissing}}" hint-placeholder-val="{{ false }}">
+          <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 80px 64px; text-align:center">
+            <div style="width:72px; height:72px; border-radius:36px; display:flex; align-items:center; justify-content:center; background:{{c.warnSoft}}; color:{{c.warn}}">
+              <svg width="34" height="34" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><rect x="3" y="7" width="10" height="7" rx="1.5"></rect><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"></path><path d="M8 9.2v2.1M8 12.6v.1"></path></svg>
+            </div>
+            <h1 style="margin:16px 0 0; font-size:22px; line-height:28px; font-weight:600; color:{{c.text}}">Chave do cofre não encontrada</h1>
+            <p style="margin:8px 0 0; max-width:440px; font-size:13px; line-height:19px; color:{{c.text2}}">O arquivo do cofre está neste Mac, mas a chave que o decifra não está no Keychain. Isso acontece depois de trocar de Mac, restaurar o sistema ou apagar o item do Keychain.</p>
+            <div style="margin-top:14px; display:flex; align-items:center; gap:8px; height:28px; padding:0 12px; border-radius:7px; background:{{c.fill}}; font-family:ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace; font-size:11.5px; color:{{c.text2}}">
+              <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 1.5h5l3.5 3.5v9.5h-8.5z"></path><path d="M9 1.5V5h3.5"></path></svg>
+              ~/Library/Application Support/Kista/cofre.kista · 12 KB
+            </div>
+            <div style="margin-top:22px; display:flex; gap:10px">
+              <button onClick="{{openRestore}}" style="box-sizing:border-box; {{st.btnLgP}}">Importar backup…</button>
+              <button onClick="{{newVault}}" style="box-sizing:border-box; {{st.btnLg}}">Criar cofre novo…</button>
+            </div>
+            <p style="margin:16px 0 0; max-width:420px; font-size:11px; line-height:15px; color:{{c.text2}}">Criar um cofre novo não apaga o atual: ele vai para a pasta Cofres antigos, caso a chave apareça depois.</p>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <!-- App destravado -->
+    <sc-if value="{{showApp}}" hint-placeholder-val="{{ true }}">
+      <!-- Sidebar -->
+      <div style="width:220px; flex:none; margin:8px 0 8px 8px; border-radius:12px; box-sizing:border-box; padding:12px 10px 10px; display:flex; flex-direction:column; background:{{c.side}}; border:0.5px solid {{c.sep}}">
+        <div style="display:flex; gap:8px; padding-left:6px; height:14px; align-items:center">
+          <button aria-label="Fechar janela" onClick="{{closeWin}}" style="width:12px; height:12px; padding:0; border-radius:6px; border:0.5px solid rgba(0,0,0,0.18); background:#FF5F57; cursor:pointer"></button>
+          <span style="width:12px; height:12px; border-radius:6px; box-sizing:border-box; border:0.5px solid rgba(0,0,0,0.18); background:#FEBC2E"></span>
+          <span style="width:12px; height:12px; border-radius:6px; box-sizing:border-box; border:0.5px solid rgba(0,0,0,0.18); background:#28C840"></span>
+        </div>
+        <div style="margin-top:22px; padding:0 8px 6px; font-size:11px; line-height:14px; font-weight:600; color:{{c.text2}}">Projetos</div>
+        <div style="flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:2px">
+          <sc-for list="{{side}}" as="it" hint-placeholder-count="3">
+            <button onClick="{{it.pick}}" style="display:flex; align-items:center; gap:9px; width:100%; height:42px; flex:none; padding:0 8px; box-sizing:border-box; border:0; border-radius:8px; text-align:left; cursor:pointer; font-family:inherit; {{it.rowStyle}}">
+              <span style="width:22px; height:22px; flex:none; display:flex; align-items:center; justify-content:center; {{it.iconStyle}}">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M2 4.8 8 2l6 2.8v6.4L8 14l-6-2.8z"></path><path d="M2 4.8 8 7.6l6-2.8M8 7.6V14"></path></svg>
+              </span>
+              <span style="display:flex; flex-direction:column; gap:1px; min-width:0; flex:1">
+                <span style="font-size:13px; line-height:16px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{it.name}}</span>
+                <span style="display:flex; align-items:center; gap:5px; font-size:11px; line-height:14px; {{it.subStyle}}">
+                  <sc-if value="{{it.on}}" hint-placeholder-val="{{ false }}"><span style="width:6px; height:6px; border-radius:3px; flex:none; background:#E9C46A"></span></sc-if>
+                  {{it.sub}}
+                </span>
+              </span>
+            </button>
+          </sc-for>
+          <sc-if value="{{noProjects}}" hint-placeholder-val="{{ false }}">
+            <div style="padding:8px; font-size:12px; line-height:16px; color:{{c.text2}}">Nenhum projeto ainda.</div>
+          </sc-if>
+        </div>
+        <div style="display:flex; align-items:center; gap:4px; padding-top:8px; border-top:0.5px solid {{c.sep}}">
+          <button onClick="{{openNewProject}}" style="flex:1; display:flex; align-items:center; gap:6px; height:26px; padding:0 8px; border:0; border-radius:6px; background:transparent; font-family:inherit; font-size:12px; cursor:pointer; color:{{c.text}}">
+            <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"></path></svg>
+            Novo projeto
+          </button>
+          <button aria-label="Travar cofre" title="Travar cofre (⌘L)" onClick="{{lock}}" style="box-sizing:border-box; {{st.iconBtn}}">
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"></rect><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Detalhe -->
+      <div style="flex:1; min-width:0; display:flex; flex-direction:column">
+        <!-- Toolbar -->
+        <div style="height:52px; flex:none; display:flex; align-items:center; gap:10px; padding:0 14px 0 20px">
+          <div style="flex:1; min-width:0; display:flex; flex-direction:column">
+            <span style="font-size:15px; line-height:19px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{title}}</span>
+            <span style="font-size:11px; line-height:14px; color:{{c.text2}}">{{subtitle}}</span>
+          </div>
+          <sc-if value="{{hasProject}}" hint-placeholder-val="{{ true }}">
+            <label style="display:flex; align-items:center; gap:6px; width:200px; height:30px; padding:0 8px 0 11px; box-sizing:border-box; border-radius:15px; background:{{c.ctl}}; border:0.5px solid {{c.ctlBorder}}; color:{{c.text2}}">
+              <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg>
+              <input type="text" aria-label="Buscar chave" placeholder="Buscar chave" value="{{s.query}}" onChange="{{onQuery}}" style="flex:1; min-width:0; border:0; outline:none; background:transparent; font-family:inherit; font-size:13px; color:{{c.text}}">
+              <sc-if value="{{hasQuery}}" hint-placeholder-val="{{ false }}">
+                <button aria-label="Limpar busca" onClick="{{clearQuery}}" style="width:16px; height:16px; padding:0; border:0; border-radius:8px; display:flex; align-items:center; justify-content:center; cursor:pointer; background:{{c.text2}}; color:{{c.win}}">
+                  <svg width="8" height="8" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"></path></svg>
+                </button>
+              </sc-if>
+            </label>
+            <div style="box-sizing:border-box; {{st.tbGroup}}">
+              <button aria-label="Importar .env" title="Importar .env (⇧⌘I)" onClick="{{openImport}}" style="box-sizing:border-box; {{st.tbBtn}}">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8v8.4M5.2 7.6 8 10.4l2.8-2.8"></path><path d="M5 5.5H4a1.5 1.5 0 0 0-1.5 1.5v5.5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5V7A1.5 1.5 0 0 0 12 5.5h-1"></path></svg>
+              </button>
+              <button aria-label="Adicionar variável" title="Adicionar variável (⌘N)" onClick="{{openNewVar}}" style="box-sizing:border-box; {{st.tbBtn}}">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"></path></svg>
+              </button>
+            </div>
+            <div style="position:relative">
+              <div style="box-sizing:border-box; {{st.tbGroup}}">
+                <button aria-label="Mais ações" onClick="{{toggleMore}}" style="box-sizing:border-box; {{st.tbBtn}}">
+                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><circle cx="3.5" cy="8" r="1.3"></circle><circle cx="8" cy="8" r="1.3"></circle><circle cx="12.5" cy="8" r="1.3"></circle></svg>
+                </button>
+              </div>
+              <sc-if value="{{s.more}}" hint-placeholder-val="{{ false }}">
+                <div style="position:absolute; right:0; top:36px; width:230px; z-index:20; {{st.menu}}">
+                  <sc-for list="{{moreMenu}}" as="m" hint-placeholder-count="4">
+                    <sc-if value="{{m.isSep}}" hint-placeholder-val="{{ false }}"><div style="height:1px; margin:4px 8px; background:{{c.sep}}"></div></sc-if>
+                    <sc-if value="{{m.isItem}}" hint-placeholder-val="{{ true }}">
+                      <button onClick="{{m.click}}" onMouseEnter="{{m.enter}}" disabled="{{m.dis}}" style="display:flex; align-items:center; gap:6px; width:100%; height:24px; padding:0 8px 0 6px; box-sizing:border-box; border:0; border-radius:6px; text-align:left; font-family:inherit; font-size:13px; {{m.style}}">
+                        <span style="width:14px; flex:none"></span>
+                        <span style="flex:1; white-space:nowrap">{{m.label}}</span>
+                        <span style="font-size:12px; {{m.scStyle}}">{{m.sc}}</span>
+                      </button>
+                    </sc-if>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </div>
+          </sc-if>
+        </div>
+
+        <!-- Conteúdo do projeto -->
+        <sc-if value="{{hasProject}}" hint-placeholder-val="{{ true }}">
+          <div style="flex:1; min-height:0; display:flex; flex-direction:column; gap:12px; padding:2px 20px 0">
+            <!-- Pastas -->
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; height:24px">
+              <span style="font-size:12px; color:{{c.text2}}; margin-right:2px">Pastas</span>
+              <sc-for list="{{folders}}" as="f" hint-placeholder-count="1">
+                <span style="display:inline-flex; align-items:center; gap:6px; height:22px; padding:0 8px; border-radius:6px; background:{{c.fill}}; color:{{c.text}}; font-family:ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace; font-size:11.5px">
+                  <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="{{c.accentText}}" stroke-width="1.4" stroke-linejoin="round"><path d="M1.5 4.5a1 1 0 0 1 1-1h3.2L7.2 5h6.3a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"></path></svg>
+                  {{f.path}}
+                </span>
+              </sc-for>
+              <sc-if value="{{noFolders}}" hint-placeholder-val="{{ false }}">
+                <span style="font-size:12px; color:{{c.text2}}">nenhuma pasta ligada</span>
+              </sc-if>
+              <button onClick="{{linkFolder}}" style="border:0; background:transparent; padding:2px 6px; font-family:inherit; font-size:12px; font-weight:500; cursor:pointer; color:{{c.accentText}}">Ligar pasta…</button>
+            </div>
+
+            <!-- Ambiente ativo -->
+            <div style="position:relative; display:flex; align-items:center; gap:12px; height:58px; flex:none; padding:0 14px; box-sizing:border-box; border-radius:12px; {{banner.style}}">
+              <span style="width:30px; height:30px; flex:none; box-sizing:border-box; border-radius:15px; display:flex; align-items:center; justify-content:center; {{banner.badgeStyle}}">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"><path d="M15 4.5 7.5 12l7.5 7.5"></path></svg>
+              </span>
+              <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:2px">
+                <span style="font-size:13px; line-height:17px; font-weight:600; color:{{c.text}}">{{banner.title}}</span>
+                <span style="font-size:11.5px; line-height:15px; color:{{c.text2}}">{{banner.desc}}</span>
+              </div>
+              <button aria-label="Escolher ambiente ativo" onClick="{{toggleEnvPop}}" disabled="{{banner.noAct}}" style="display:flex; align-items:center; gap:8px; height:26px; padding:0 7px 0 10px; border-radius:7px; font-family:ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace; font-size:12px; cursor:pointer; {{banner.pickStyle}}">
+                {{banner.pick}}
+                <svg width="9" height="12" viewBox="0 0 9 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.5 4.5 1.5l3 3M1.5 7.5l3 3 3-3"></path></svg>
+              </button>
+              <button aria-label="Ambiente ativo" aria-pressed="{{banner.on}}" onClick="{{toggleActive}}" disabled="{{banner.noAct}}" style="position:relative; width:36px; height:20px; flex:none; padding:0; border:0; border-radius:10px; cursor:pointer; {{banner.trackStyle}}">
+                <span style="position:absolute; top:2px; width:16px; height:16px; border-radius:8px; background:#FFFFFF; box-shadow:0 1px 2px rgba(0,0,0,0.3); {{banner.knobStyle}}"></span>
+              </button>
+              <sc-if value="{{s.envPop}}" hint-placeholder-val="{{ false }}">
+                <div style="position:absolute; right:54px; top:46px; width:200px; z-index:20; {{st.menu}}">
+                  <sc-for list="{{envMenu}}" as="m" hint-placeholder-count="4">
+                    <sc-if value="{{m.isSep}}" hint-placeholder-val="{{ false }}"><div style="height:1px; margin:4px 8px; background:{{c.sep}}"></div></sc-if>
+                    <sc-if value="{{m.isItem}}" hint-placeholder-val="{{ true }}">
+                      <button onClick="{{m.click}}" onMouseEnter="{{m.enter}}" disabled="{{m.dis}}" style="display:flex; align-items:center; gap:6px; width:100%; height:24px; padding:0 8px 0 6px; box-sizing:border-box; border:0; border-radius:6px; text-align:left; font-family:inherit; font-size:13px; {{m.style}}">
+                        <span style="width:14px; flex:none; display:flex; justify-content:center">
+                          <sc-if value="{{m.check}}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"></path></svg></sc-if>
+                        </span>
+                        <span style="flex:1; white-space:nowrap">{{m.label}}</span>
+                      </button>
+                    </sc-if>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </div>
+
+            <!-- Camadas -->
+            <div style="display:flex; align-items:center; gap:8px; height:26px; flex:none">
+              <div role="tablist" aria-label="Camada" style="display:inline-flex; padding:2px; gap:2px; border-radius:8px; background:{{c.segBg}}">
+                <sc-for list="{{layers}}" as="l" hint-placeholder-count="3">
+                  <button role="tab" aria-selected="{{l.sel}}" onClick="{{l.pick}}" style="box-sizing:border-box; {{l.style}}">
+                    <sc-if value="{{l.isBase}}" hint-placeholder-val="{{ false }}"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M8 2l6 3-6 3-6-3z"></path><path d="M2 8l6 3 6-3"></path><path d="M2 11l6 3 6-3"></path></svg></sc-if>
+                    {{l.label}}
+                    <sc-if value="{{l.isAct}}" hint-placeholder-val="{{ false }}"><span aria-label="ativo" style="width:6px; height:6px; border-radius:3px; background:#E9C46A; box-shadow:0 0 0 1px rgba(122,90,16,0.35)"></span></sc-if>
+                  </button>
+                </sc-for>
+              </div>
+              <button aria-label="Novo ambiente" title="Novo ambiente" onClick="{{openNewEnv}}" style="box-sizing:border-box; {{st.iconBtn}}">
+                <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"></path></svg>
+              </button>
+              <span style="flex:1"></span>
+              <sc-if value="{{isEnvLayer}}" hint-placeholder-val="{{ true }}">
+                <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:{{c.text2}}; cursor:pointer">
+                  <input type="checkbox" checked="{{s.showInh}}" onChange="{{toggleInh}}" style="margin:0; accent-color:{{c.accent}}">
+                  Mostrar herdadas da Base ({{counts.inhAll}})
+                </label>
+              </sc-if>
+              <sc-if value="{{isBaseLayer}}" hint-placeholder-val="{{ false }}">
+                <span style="font-size:12px; color:{{c.text2}}">{{baseInfo}}</span>
+              </sc-if>
+            </div>
+
+            <!-- Tabela -->
+            <div style="flex:1; min-height:0; margin-bottom:12px; display:flex; flex-direction:column; border-radius:10px; overflow:hidden; border:0.5px solid {{c.sep}}">
+              <div style="display:grid; grid-template-columns:220px minmax(0,1fr) 132px 100px; column-gap:10px; align-items:center; height:26px; flex:none; padding:0 8px 0 12px; font-size:11px; font-weight:600; color:{{c.text2}}; background:{{c.fill}}; border-bottom:0.5px solid {{c.sep}}">
+                <span>Chave</span><span>Valor</span><span>Origem</span><span style="text-align:right">Ações</span>
+              </div>
+              <div style="flex:1; min-height:0; overflow-y:auto">
+                <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+                  <div style="display:grid; grid-template-columns:220px minmax(0,1fr) 132px 100px; column-gap:10px; align-items:center; height:30px; padding:0 8px 0 12px; border-bottom:0.5px solid {{c.sep}}; {{r.rowStyle}}">
+                    <span style="font-family:ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; {{r.keyStyle}}">{{r.key}}</span>
+                    <sc-if value="{{r.notEd}}" hint-placeholder-val="{{ true }}">
+                      <span style="font-family:ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; {{r.valStyle}}">{{r.shown}}</span>
+                    </sc-if>
+                    <sc-if value="{{r.ed}}" hint-placeholder-val="{{ false }}">
+                      <input type="text" aria-label="Valor de {{r.key}}" value="{{s.editVal}}" onChange="{{onEditVal}}" style="height:22px; box-sizing:border-box; width:100%; padding:0 6px; border-radius:5px; outline:none; font-family:ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace; font-size:12px; color:{{c.text}}; background:{{c.input}}; border:1px solid {{c.accentText}}; box-shadow:0 0 0 3px {{c.focus}}">
+                    </sc-if>
+                    <span style="display:flex">
+                      <sc-if value="{{r.inh}}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box; {{st.tagInh}}">da Base</span></sc-if>
+                      <sc-if value="{{r.ovr}}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box; {{st.tagOvr}}">sobrescreve a Base</span></sc-if>
+                    </span>
+                    <span style="display:flex; justify-content:flex-end; align-items:center; gap:1px">
+                      <sc-if value="{{r.notEd}}" hint-placeholder-val="{{ true }}">
+                        <button aria-label="{{r.eyeLabel}}" title="{{r.eyeLabel}}" onClick="{{r.reveal}}" style="box-sizing:border-box; {{r.eyeStyle}}">
+                          <sc-if value="{{r.notRev}}" hint-placeholder-val="{{ true }}"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M1.5 8S3.9 3.5 8 3.5 14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"></path><circle cx="8" cy="8" r="2"></circle></svg></sc-if>
+                          <sc-if value="{{r.rev}}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8S3.9 3.5 8 3.5 14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"></path><circle cx="8" cy="8" r="2"></circle><path d="M2.5 2.5l11 11"></path></svg></sc-if>
+                        </button>
+                        <button aria-label="Copiar {{r.key}}" title="Copiar valor" onClick="{{r.copy}}" style="box-sizing:border-box; {{st.iconBtn}}">
+                          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8.5" rx="1.5"></rect><path d="M10.5 3.5V3A1.5 1.5 0 0 0 9 1.5H3.5A1.5 1.5 0 0 0 2 3v6a1.5 1.5 0 0 0 1.5 1.5h.5"></path></svg>
+                        </button>
+                        <sc-if value="{{r.own}}" hint-placeholder-val="{{ true }}">
+                          <button aria-label="Editar {{r.key}}" title="Editar" onClick="{{r.edit}}" style="box-sizing:border-box; {{st.iconBtn}}">
+                            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M10.8 2.2l3 3L6 13H3v-3z"></path><path d="M9 4l3 3"></path></svg>
+                          </button>
+                          <button aria-label="Apagar {{r.key}}" title="Apagar" onClick="{{r.del}}" style="box-sizing:border-box; {{st.iconBtn}}">
+                            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4"></path></svg>
+                          </button>
+                        </sc-if>
+                        <sc-if value="{{r.inh}}" hint-placeholder-val="{{ false }}">
+                          <button aria-label="Sobrescrever {{r.key}} neste ambiente" title="Sobrescrever neste ambiente" onClick="{{r.override}}" style="box-sizing:border-box; {{st.iconBtn}}">
+                            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="9" height="9" rx="1.5"></rect><path d="M9.5 7.3v4.4M7.3 9.5h4.4"></path><path d="M11 3V2.5A1 1 0 0 0 10 1.5H3A1.5 1.5 0 0 0 1.5 3v7a1 1 0 0 0 1 1H3"></path></svg>
+                          </button>
+                          <span style="width:25px"></span>
+                        </sc-if>
+                      </sc-if>
+                      <sc-if value="{{r.ed}}" hint-placeholder-val="{{ false }}">
+                        <button onClick="{{saveEdit}}" style="height:22px; padding:0 9px; border:0; border-radius:6px; font-family:inherit; font-size:12px; font-weight:500; cursor:pointer; background:{{c.accent}}; color:#FFFFFF">Salvar</button>
+                        <button aria-label="Cancelar edição" onClick="{{cancelEdit}}" style="box-sizing:border-box; {{st.iconBtn}}">
+                          <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"></path></svg>
+                        </button>
+                      </sc-if>
+                    </span>
+                  </div>
+                </sc-for>
+                <sc-if value="{{noMatch}}" hint-placeholder-val="{{ false }}">
+                  <div style="padding:40px 20px; text-align:center; font-size:13px; color:{{c.text2}}">Nenhuma chave contém “{{s.query}}”.</div>
+                </sc-if>
+                <sc-if value="{{layerEmpty}}" hint-placeholder-val="{{ false }}">
+                  <div style="padding:48px 20px; display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center">
+                    <span style="font-size:13px; font-weight:600; color:{{c.text}}">{{emptyTitle}}</span>
+                    <span style="font-size:12px; color:{{c.text2}}">Adicione uma variável ou importe um .env.</span>
+                    <div style="display:flex; gap:8px; margin-top:10px">
+                      <button onClick="{{openNewVar}}" style="box-sizing:border-box; {{st.btn}}">Adicionar variável</button>
+                      <button onClick="{{openImport}}" style="box-sizing:border-box; {{st.btn}}">Importar .env…</button>
+                    </div>
+                  </div>
+                </sc-if>
+              </div>
+            </div>
+          </div>
+          <div style="height:30px; flex:none; display:flex; align-items:center; gap:12px; padding:0 20px; font-size:11px; color:{{c.text2}}; border-top:0.5px solid {{c.sep}}">
+            <span style="flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{footer}}</span>
+            <span style="display:flex; align-items:center; gap:5px">
+              <svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7" rx="1.5"></rect><path d="M5.5 7V5a2.5 2.5 0 0 1 4.9-.7"></path></svg>
+              Destravado · trava ao bloquear a tela
+            </span>
+          </div>
+        </sc-if>
+
+        <!-- Estado vazio -->
+        <sc-if value="{{noProjects}}" hint-placeholder-val="{{ false }}">
+          <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 48px 56px; text-align:center">
+            <span style="width:72px; height:72px; border-radius:20px; display:flex; align-items:center; justify-content:center; background:#13606F; color:#E9C46A; box-shadow:inset 0 0 0 1px rgba(233,196,106,0.35)">
+              <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M15 4.5 7.5 12l7.5 7.5"></path></svg>
+            </span>
+            <h1 style="margin:18px 0 0; font-size:22px; line-height:28px; font-weight:600; color:{{c.text}}">Seu baú está vazio</h1>
+            <p style="margin:8px 0 0; max-width:430px; font-size:13px; line-height:19px; color:{{c.text2}}">Cada projeto guarda as variáveis de um repositório, separadas por ambiente. Elas aparecem no terminal só dentro da pasta do projeto — sem .env espalhado pelo disco.</p>
+            <div style="margin-top:20px; display:flex; gap:10px">
+              <button onClick="{{openNewProject}}" style="box-sizing:border-box; {{st.btnLgP}}">Criar primeiro projeto</button>
+              <button onClick="{{openNewProjectImport}}" style="box-sizing:border-box; {{st.btnLg}}">Importar um .env…</button>
+            </div>
+            <div style="margin-top:36px; width:600px; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; text-align:left">
+              <sc-for list="{{steps}}" as="sp" hint-placeholder-count="3">
+                <div style="display:flex; gap:10px; padding:12px; border-radius:10px; background:{{c.fill}}">
+                  <span style="width:20px; height:20px; flex:none; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; background:{{c.accentSoft}}; color:{{c.accentText}}">{{sp.n}}</span>
+                  <span style="font-size:12px; line-height:16px; color:{{c.text}}">{{sp.t}}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <!-- Popovers: fundo para fechar -->
+    <sc-if value="{{anyPop}}" hint-placeholder-val="{{ false }}">
+      <button aria-label="Fechar menu" tabindex="-1" onClick="{{closePops}}" style="position:absolute; inset:0; z-index:15; border:0; padding:0; background:transparent; cursor:default"></button>
+    </sc-if>
+
+    <!-- Sheets -->
+    <sc-if value="{{anySheet}}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute; inset:0; z-index:30; display:flex; justify-content:center; align-items:flex-start; padding-top:24px; box-sizing:border-box; background:{{c.scrim}}">
+
+        <!-- Importar .env -->
+        <sc-if value="{{sheetImport}}" hint-placeholder-val="{{ false }}">
+          <div role="dialog" aria-label="Importar .env" style="width:560px; {{st.sheet}}">
+            <div style="display:flex; flex-direction:column">
+              <span style="font-size:15px; line-height:19px; font-weight:600">Importar .env</span>
+              <span style="font-size:12px; line-height:16px; color:{{c.text2}}">para {{pname}}</span>
+            </div>
+            <div style="display:grid; grid-template-columns:62px 1fr; align-items:center; column-gap:12px; row-gap:10px">
+              <span style="font-size:13px; text-align:right">Origem</span>
+              <div style="display:flex"><div style="box-sizing:border-box; {{st.segWrap}}">
+                <button onClick="{{imp.srcPaste}}" style="box-sizing:border-box; {{imp.srcPasteStyle}}">Colar texto</button>
+                <button onClick="{{imp.srcFile}}" style="box-sizing:border-box; {{imp.srcFileStyle}}">Arquivo</button>
+              </div></div>
+              <span></span>
+              <div>
+                <sc-if value="{{imp.isPaste}}" hint-placeholder-val="{{ true }}">
+                  <textarea aria-label="Conteúdo do .env" value="{{s.imp.text}}" onChange="{{imp.onText}}" spellcheck="false" style="display:block; width:100%; height:104px; box-sizing:border-box; resize:none; padding:8px 10px; border-radius:8px; outline:none; font-family:ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace; font-size:11.5px; line-height:16px; background:{{c.input}}; color:{{c.text}}; border:0.5px solid {{c.ctlBorder}}"></textarea>
+                </sc-if>
+                <sc-if value="{{imp.isFile}}" hint-placeholder-val="{{ false }}">
+                  <sc-if value="{{s.imp.file}}" hint-placeholder-val="{{ true }}">
+                    <div style="height:104px; box-sizing:border-box; display:flex; align-items:center; gap:12px; padding:0 14px; border-radius:8px; background:{{c.fill}}; border:0.5px solid {{c.sep}}">
+                      <span style="width:34px; height:42px; flex:none; border-radius:4px; display:flex; align-items:flex-end; justify-content:center; padding-bottom:6px; box-sizing:border-box; font-family:ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace; font-size:9px; font-weight:600; background:{{c.win}}; color:{{c.text2}}; border:0.5px solid {{c.ctlBorder}}">ENV</span>
+                      <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:2px">
+                        <span style="font-family:ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace; font-size:12px">{{imp.filePath}}</span>
+                        <span style="font-size:11px; color:{{c.text2}}">9 linhas · 312 bytes · alterado há 3 dias</span>
+                      </div>
+                      <button onClick="{{imp.clearFile}}" style="box-sizing:border-box; {{st.btn}}">Trocar…</button>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{imp.noFile}}" hint-placeholder-val="{{ false }}">
+                    <div style="height:104px; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border-radius:8px; border:1.5px dashed {{c.ctlBorder}}; color:{{c.text2}}; font-size:12px">
+                      Arraste um arquivo .env para cá
+                      <button onClick="{{imp.pickFile}}" style="box-sizing:border-box; {{st.btn}}">Escolher arquivo…</button>
+                    </div>
+                  </sc-if>
+                </sc-if>
+              </div>
+              <span style="font-size:13px; text-align:right">Destino</span>
+              <div style="display:flex"><div style="box-sizing:border-box; {{st.segWrap}}">
+                <sc-for list="{{imp.targets}}" as="t" hint-placeholder-count="3">
+                  <button onClick="{{t.pick}}" style="box-sizing:border-box; {{t.style}}">{{t.label}}</button>
+                </sc-for>
+              </div></div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px">
+              <div style="display:flex; align-items:center; gap:6px; font-size:12px">
+                <span style="font-weight:600; margin-right:4px">Prévia</span>
+                <span style="box-sizing:border-box; {{st.tagNew}}">{{imp.nNew}} novas</span>
+                <span style="box-sizing:border-box; {{st.tagChg}}">{{imp.nChg}} alteradas</span>
+                <span style="box-sizing:border-box; {{st.tagInh}}">{{imp.nSame}} iguais</span>
+                <span style="flex:1"></span>
+                <span style="font-size:11px; color:{{c.text2}}">valores ocultos</span>
+              </div>
+              <div style="height:118px; overflow-y:auto; border-radius:8px; border:0.5px solid {{c.sep}}">
+                <sc-for list="{{imp.items}}" as="it" hint-placeholder-count="5">
+                  <div style="display:flex; align-items:center; gap:8px; height:24px; padding:0 10px; border-bottom:0.5px solid {{c.sep}}">
+                    <span style="flex:1; min-width:0; font-family:ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; {{it.keyStyle}}">{{it.key}}</span>
+                    <span style="font-size:11px; color:{{c.text2}}">{{it.note}}</span>
+                    <sc-if value="{{it.ovr}}" hint-placeholder-val="{{ false }}"><span style="box-sizing:border-box; {{st.tagOvr}}">sobrescreve a Base</span></sc-if>
+                    <span style="box-sizing:border-box; {{it.tagStyle}}">{{it.tag}}</span>
+                  </div>
+                </sc-for>
+              </div>
+              <sc-if value="{{imp.hasWarns}}" hint-placeholder-val="{{ true }}">
+                <div style="display:flex; flex-direction:column; gap:3px; padding:8px 10px; border-radius:8px; background:{{c.warnSoft}}">
+                  <sc-for list="{{imp.warns}}" as="w" hint-placeholder-count="2">
+                    <div style="display:flex; gap:7px; align-items:flex-start; font-size:12px; line-height:16px; color:{{c.text}}">
+                      <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" style="flex:none; margin-top:1.5px; color:{{c.warn}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2l6.5 11.5h-13z"></path><path d="M8 6.5v3.2M8 11.7v.1"></path></svg>
+                      <span>{{w.t}}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </div>
+            <label style="display:flex; align-items:center; gap:7px; font-size:13px; {{imp.delStyle}}">
+              <input type="checkbox" checked="{{s.imp.del}}" disabled="{{imp.isPaste}}" onChange="{{imp.toggleDel}}" style="margin:0; accent-color:{{c.accent}}">
+              Apagar o .env original depois de importar
+              <span style="font-size:11px; color:{{c.text2}}">{{imp.delHint}}</span>
+            </label>
+            <div style="display:flex; justify-content:flex-end; gap:8px">
+              <button onClick="{{closeSheet}}" style="box-sizing:border-box; {{st.btn}}">Cancelar</button>
+              <button onClick="{{imp.go}}" disabled="{{imp.cant}}" style="box-sizing:border-box; {{imp.goStyle}}">{{imp.goLabel}}</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- Exportar backup -->
+        <sc-if value="{{sheetExport}}" hint-placeholder-val="{{ false }}">
+          <div role="dialog" aria-label="Exportar backup" style="width:460px; margin-top:40px; {{st.sheet}}">
+            <div style="display:flex; gap:12px; align-items:flex-start">
+              <span style="width:36px; height:36px; flex:none; border-radius:9px; display:flex; align-items:center; justify-content:center; background:{{c.accentSoft}}; color:{{c.accentText}}">
+                <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10.2V1.8M5.2 4.6 8 1.8l2.8 2.8"></path><path d="M5 5.5H4a1.5 1.5 0 0 0-1.5 1.5v5.5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5V7A1.5 1.5 0 0 0 12 5.5h-1"></path></svg>
+              </span>
+              <div style="display:flex; flex-direction:column; gap:4px">
+                <span style="font-size:15px; line-height:19px; font-weight:600">Exportar backup do cofre</span>
+                <span style="font-size:12px; line-height:17px; color:{{c.text2}}">Gera um arquivo .kistabak cifrado com uma senha sua. Sem essa senha, ninguém abre o backup — nem você.</span>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; height:30px; padding:0 10px; border-radius:8px; font-size:12px; background:{{c.fill}}">
+              <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="{{c.accentText}}" stroke-width="1.3" stroke-linejoin="round"><path d="M2 4.8 8 2l6 2.8v6.4L8 14l-6-2.8z"></path><path d="M2 4.8 8 7.6l6-2.8M8 7.6V14"></path></svg>
+              {{exp.summary}}
+            </div>
+            <div style="display:grid; grid-template-columns:120px 1fr; align-items:center; column-gap:12px; row-gap:10px">
+              <label for="k-p1" style="font-size:13px; text-align:right">Senha</label>
+              <input id="k-p1" type="password" value="{{s.exp.p1}}" onChange="{{exp.onP1}}" style="box-sizing:border-box; {{st.input}}">
+              <label for="k-p2" style="font-size:13px; text-align:right">Confirmar senha</label>
+              <input id="k-p2" type="password" value="{{s.exp.p2}}" onChange="{{exp.onP2}}" style="box-sizing:border-box; {{st.input}}">
+              <span></span>
+              <div style="display:flex; flex-direction:column; gap:6px">
+                <div style="display:flex; gap:4px">
+                  <sc-for list="{{exp.bars}}" as="b" hint-placeholder-count="4"><span style="flex:1; height:4px; border-radius:2px; {{b.style}}"></span></sc-for>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:11px">
+                  <span style="color:{{c.text2}}">{{exp.strength}}</span>
+                  <span style="box-sizing:border-box; {{exp.matchStyle}}">{{exp.match}}</span>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px">
+              <button onClick="{{closeSheet}}" style="box-sizing:border-box; {{st.btn}}">Cancelar</button>
+              <button onClick="{{exp.go}}" disabled="{{exp.cant}}" style="box-sizing:border-box; {{exp.goStyle}}">Exportar…</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- Importar backup -->
+        <sc-if value="{{sheetRestore}}" hint-placeholder-val="{{ false }}">
+          <div role="dialog" aria-label="Importar backup" style="width:460px; margin-top:40px; {{st.sheet}}">
+            <div style="display:flex; gap:12px; align-items:flex-start">
+              <span style="width:36px; height:36px; flex:none; border-radius:9px; display:flex; align-items:center; justify-content:center; background:{{c.accentSoft}}; color:{{c.accentText}}">
+                <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8v8.4M5.2 7.6 8 10.4l2.8-2.8"></path><path d="M5 5.5H4a1.5 1.5 0 0 0-1.5 1.5v5.5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5V7A1.5 1.5 0 0 0 12 5.5h-1"></path></svg>
+              </span>
+              <div style="display:flex; flex-direction:column; gap:4px">
+                <span style="font-size:15px; line-height:19px; font-weight:600">Importar backup</span>
+                <span style="font-size:12px; line-height:17px; color:{{c.text2}}">Escolha um arquivo .kistabak e digite a senha usada na exportação.</span>
+              </div>
+            </div>
+            <sc-if value="{{s.rb.file}}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; align-items:center; gap:10px; height:48px; padding:0 12px; border-radius:8px; background:{{c.fill}}; border:0.5px solid {{c.sep}}">
+                <img src="/_blob/efcfebfb8147b986b3bc844e95a5b862" alt="" style="width:30px; height:30px">
+                <div style="flex:1; display:flex; flex-direction:column; gap:1px">
+                  <span style="font-family:ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace; font-size:12px">Kista-2026-11-30.kistabak</span>
+                  <span style="font-size:11px; color:{{c.text2}}">6 KB · exportado em 30/11/2026</span>
+                </div>
+                <button onClick="{{rb.clearFile}}" style="box-sizing:border-box; {{st.btn}}">Trocar…</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{rb.noFile}}" hint-placeholder-val="{{ false }}">
+              <div style="height:72px; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border-radius:8px; border:1.5px dashed {{c.ctlBorder}}; color:{{c.text2}}; font-size:12px">
+                Arraste um arquivo .kistabak para cá
+                <button onClick="{{rb.pickFile}}" style="box-sizing:border-box; {{st.btn}}">Escolher arquivo…</button>
+              </div>
+            </sc-if>
+            <div style="display:grid; grid-template-columns:120px 1fr; align-items:center; column-gap:12px; row-gap:10px">
+              <label for="k-rb" style="font-size:13px; text-align:right">Senha do backup</label>
+              <input id="k-rb" type="password" value="{{s.rb.pw}}" onChange="{{rb.onPw}}" style="box-sizing:border-box; {{st.input}}">
+              <sc-if value="{{rb.canMerge}}" hint-placeholder-val="{{ false }}">
+                <span style="font-size:13px; text-align:right">Ao importar</span>
+                <div style="display:flex; flex-direction:column; gap:6px; font-size:13px">
+                  <label style="display:flex; gap:7px; align-items:center"><input type="radio" name="k-mode" checked="{{rb.isMerge}}" onChange="{{rb.setMerge}}" style="margin:0; accent-color:{{c.accent}}">Mesclar com o cofre atual</label>
+                  <label style="display:flex; gap:7px; align-items:center"><input type="radio" name="k-mode" checked="{{rb.isReplace}}" onChange="{{rb.setReplace}}" style="margin:0; accent-color:{{c.accent}}">Substituir o cofre atual</label>
+                </div>
+              </sc-if>
+            </div>
+            <sc-if value="{{rb.fromMissing}}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; gap:7px; align-items:flex-start; padding:8px 10px; border-radius:8px; font-size:12px; line-height:16px; background:{{c.warnSoft}}">
+                <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" style="flex:none; margin-top:1.5px; color:{{c.warn}}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2l6.5 11.5h-13z"></path><path d="M8 6.5v3.2M8 11.7v.1"></path></svg>
+                <span>O cofre deste Mac não pode ser aberto. Ele vai para Cofres antigos e o backup passa a ser o cofre atual, com uma chave nova no Keychain.</span>
+              </div>
+            </sc-if>
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px">
+              <button onClick="{{closeSheet}}" style="box-sizing:border-box; {{st.btn}}">Cancelar</button>
+              <button onClick="{{rb.go}}" disabled="{{rb.cant}}" style="box-sizing:border-box; {{rb.goStyle}}">Importar backup</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- Nova variável -->
+        <sc-if value="{{sheetNewVar}}" hint-placeholder-val="{{ false }}">
+          <div role="dialog" aria-label="Nova variável" style="width:460px; margin-top:40px; {{st.sheet}}">
+            <span style="font-size:15px; line-height:19px; font-weight:600">Nova variável</span>
+            <div style="display:grid; grid-template-columns:70px 1fr; align-items:center; column-gap:12px; row-gap:10px">
+              <label for="k-nk" style="font-size:13px; text-align:right">Chave</label>
+              <input id="k-nk" type="text" placeholder="NOME_DA_CHAVE" value="{{s.nv.key}}" onChange="{{nv.onKey}}" spellcheck="false" style="box-sizing:border-box; {{st.inputMono}}">
+              <label for="k-nvv" style="font-size:13px; text-align:right">Valor</label>
+              <div style="display:flex; gap:6px; align-items:center">
+                <sc-if value="{{s.nv.show}}" hint-placeholder-val="{{ false }}"><input id="k-nvv" type="text" value="{{s.nv.val}}" onChange="{{nv.onVal}}" spellcheck="false" style="box-sizing:border-box; {{st.inputMono}}"></sc-if>
+                <sc-if value="{{nv.hide}}" hint-placeholder-val="{{ true }}"><input id="k-nvv" type="password" value="{{s.nv.val}}" onChange="{{nv.onVal}}" style="box-sizing:border-box; {{st.inputMono}}"></sc-if>
+                <button aria-label="Mostrar ou ocultar valor" onClick="{{nv.toggleShow}}" style="box-sizing:border-box; {{st.iconBtn}}">
+                  <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M1.5 8S3.9 3.5 8 3.5 14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"></path><circle cx="8" cy="8" r="2"></circle></svg>
+                </button>
+              </div>
+              <span style="font-size:13px; text-align:right">Camada</span>
+              <div style="display:flex"><div style="box-sizing:border-box; {{st.segWrap}}">
+                <sc-for list="{{nv.targets}}" as="t" hint-placeholder-count="3">
+                  <button onClick="{{t.pick}}" style="box-sizing:border-box; {{t.style}}">{{t.label}}</button>
+                </sc-for>
+              </div></div>
+            </div>
+            <sc-if value="{{nv.hasMsg}}" hint-placeholder-val="{{ false }}">
+              <span style="font-size:12px; line-height:16px; {{nv.msgStyle}}">{{nv.msg}}</span>
+            </sc-if>
+            <div style="display:flex; justify-content:flex-end; gap:8px">
+              <button onClick="{{closeSheet}}" style="box-sizing:border-box; {{st.btn}}">Cancelar</button>
+              <button onClick="{{nv.go}}" disabled="{{nv.cant}}" style="box-sizing:border-box; {{nv.goStyle}}">Adicionar</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- Novo projeto -->
+        <sc-if value="{{sheetNewProj}}" hint-placeholder-val="{{ false }}">
+          <div role="dialog" aria-label="Novo projeto" style="width:480px; margin-top:40px; {{st.sheet}}">
+            <div style="display:flex; flex-direction:column; gap:4px">
+              <span style="font-size:15px; line-height:19px; font-weight:600">Novo projeto</span>
+              <span style="font-size:12px; line-height:16px; color:{{c.text2}}">{{np.hint}}</span>
+            </div>
+            <div style="display:grid; grid-template-columns:80px 1fr; align-items:center; column-gap:12px; row-gap:12px">
+              <label for="k-pn" style="font-size:13px; text-align:right">Nome</label>
+              <input id="k-pn" type="text" placeholder="Ex.: Atlas API" value="{{s.np.name}}" onChange="{{np.onName}}" style="box-sizing:border-box; {{st.input}}">
+              <span style="font-size:13px; text-align:right">Pasta</span>
+              <div style="display:flex; align-items:center; gap:8px">
+                <sc-if value="{{np.hasFolder}}" hint-placeholder-val="{{ false }}">
+                  <span style="display:inline-flex; align-items:center; gap:6px; height:24px; padding:0 8px; border-radius:6px; background:{{c.fill}}; font-family:ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace; font-size:11.5px">{{s.np.folder}}</span>
+                </sc-if>
+                <button onClick="{{np.pickFolder}}" style="box-sizing:border-box; {{st.btn}}">{{np.folderLabel}}</button>
+              </div>
+              <span style="font-size:13px; text-align:right">Ambientes</span>
+              <div style="display:flex; gap:16px; font-size:13px">
+                <sc-for list="{{np.envs}}" as="e" hint-placeholder-count="3">
+                  <label style="display:flex; align-items:center; gap:6px; font-family:ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace; font-size:12px"><input type="checkbox" checked="{{e.on}}" onChange="{{e.toggle}}" style="margin:0; accent-color:{{c.accent}}">{{e.name}}</label>
+                </sc-for>
+              </div>
+            </div>
+            <sc-if value="{{np.hasFolder}}" hint-placeholder-val="{{ false }}">
+              <label style="display:flex; align-items:flex-start; gap:8px; padding:10px 12px; border-radius:8px; font-size:12px; line-height:16px; background:{{c.accentSoft}}">
+                <input type="checkbox" checked="{{s.np.importEnv}}" onChange="{{np.toggleImport}}" style="margin:2px 0 0; accent-color:{{c.accent}}">
+                <span>Encontramos um <b>.env</b> nessa pasta (9 linhas). Importar para a Base depois de criar o projeto.</span>
+              </label>
+            </sc-if>
+            <div style="display:flex; justify-content:flex-end; gap:8px">
+              <button onClick="{{closeSheet}}" style="box-sizing:border-box; {{st.btn}}">Cancelar</button>
+              <button onClick="{{np.go}}" disabled="{{np.cant}}" style="box-sizing:border-box; {{np.goStyle}}">Criar projeto</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- Novo ambiente -->
+        <sc-if value="{{sheetNewEnv}}" hint-placeholder-val="{{ false }}">
+          <div role="dialog" aria-label="Novo ambiente" style="width:380px; margin-top:40px; {{st.sheet}}">
+            <span style="font-size:15px; line-height:19px; font-weight:600">Novo ambiente em {{pname}}</span>
+            <div style="display:grid; grid-template-columns:50px 1fr; align-items:center; column-gap:12px">
+              <label for="k-en" style="font-size:13px; text-align:right">Nome</label>
+              <input id="k-en" type="text" placeholder="producao" value="{{s.ne.name}}" onChange="{{ne.onName}}" spellcheck="false" style="box-sizing:border-box; {{st.inputMono}}">
+            </div>
+            <span style="font-size:12px; line-height:16px; color:{{c.text2}}">Começa vazio e herda tudo da Base.</span>
+            <div style="display:flex; justify-content:flex-end; gap:8px">
+              <button onClick="{{closeSheet}}" style="box-sizing:border-box; {{st.btn}}">Cancelar</button>
+              <button onClick="{{ne.go}}" disabled="{{ne.cant}}" style="box-sizing:border-box; {{ne.goStyle}}">Criar ambiente</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- Confirmar exclusão -->
+        <sc-if value="{{sheetDel}}" hint-placeholder-val="{{ false }}">
+          <div role="alertdialog" aria-label="Apagar variável" style="width:300px; margin-top:150px; align-items:center; text-align:center; {{st.sheet}}">
+            <img src="/_blob/efcfebfb8147b986b3bc844e95a5b862" alt="" style="width:56px; height:56px">
+            <span style="font-size:13px; line-height:17px; font-weight:600">{{del.title}}</span>
+            <span style="font-size:11.5px; line-height:15px; color:{{c.text2}}">{{del.desc}}</span>
+            <div style="display:flex; gap:8px; width:100%; margin-top:4px">
+              <button onClick="{{closeSheet}}" style="flex:1; justify-content:center; {{st.btn}}">Cancelar</button>
+              <button onClick="{{del.go}}" style="flex:1; justify-content:center; {{st.btnDanger}}">Apagar</button>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <!-- Toast -->
+    <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="position:absolute; left:50%; bottom:44px; transform:translateX(-50%); z-index:40; display:flex; align-items:center; gap:8px; height:32px; padding:0 14px; border-radius:16px; white-space:nowrap; font-size:12px; background:{{c.toast}}; color:{{c.toastText}}; box-shadow:0 6px 20px rgba(0,0,0,0.25)">
+        <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"></path></svg>
+        {{s.toast}}
+      </div>
+    </sc-if>
+  </div>
+  </sc-if>
+
+  <!-- Menu da barra de menus -->
+  <sc-if value="{{s.menuOpen}}" hint-placeholder-val="{{ false }}">
+    <button aria-label="Fechar menu" tabindex="-1" onClick="{{closeMenu}}" style="position:absolute; inset:0; z-index:48; border:0; padding:0; background:transparent; cursor:default"></button>
+    <div role="menu" aria-label="Kista" onMouseLeave="{{menuLeave}}" style="position:absolute; left:900px; top:30px; width:272px; z-index:50; {{st.menu}}">
+      <sc-if value="{{mbLockedMenu}}" hint-placeholder-val="{{ false }}">
+        <div style="height:44px; box-sizing:border-box; padding:4px 8px 4px 26px; display:flex; flex-direction:column; justify-content:center; position:relative">
+          <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" style="position:absolute; left:8px; top:10px; color:{{c.text2}}" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7" rx="1.5"></rect><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"></path></svg>
+          <span style="font-size:13px; line-height:17px; font-weight:600">Cofre travado</span>
+          <span style="font-size:11px; line-height:14px; color:{{c.text2}}">{{lockedStatus}}</span>
+        </div>
+        <div style="height:1px; margin:4px 8px; background:{{c.sep}}"></div>
+        <sc-for list="{{lockedMenu}}" as="m" hint-placeholder-count="4">
+          <sc-if value="{{m.isSep}}" hint-placeholder-val="{{ false }}"><div style="height:1px; margin:4px 8px; background:{{c.sep}}"></div></sc-if>
+          <sc-if value="{{m.isItem}}" hint-placeholder-val="{{ true }}">
+            <button role="menuitem" onClick="{{m.click}}" onMouseEnter="{{m.enter}}" style="display:flex; align-items:center; gap:6px; width:100%; height:24px; padding:0 8px 0 6px; box-sizing:border-box; border:0; border-radius:6px; text-align:left; font-family:inherit; font-size:13px; {{m.style}}">
+              <span style="width:14px; flex:none"></span>
+              <span style="flex:1; white-space:nowrap">{{m.label}}</span>
+              <span style="font-size:12px; {{m.scStyle}}">{{m.sc}}</span>
+            </button>
+          </sc-if>
+        </sc-for>
+      </sc-if>
+      <sc-if value="{{mbOpenMenu}}" hint-placeholder-val="{{ true }}">
+        <div style="height:44px; box-sizing:border-box; padding:4px 8px 4px 26px; display:flex; flex-direction:column; justify-content:center">
+          <span style="font-size:13px; line-height:17px; font-weight:600">Kista</span>
+          <span style="font-size:11px; line-height:14px; color:{{c.text2}}">{{menuStatus}}</span>
+        </div>
+        <div style="height:1px; margin:4px 8px; background:{{c.sep}}"></div>
+        <div style="height:22px; padding:0 8px 0 26px; display:flex; align-items:center; font-size:11px; font-weight:600; color:{{c.text2}}">Projetos</div>
+        <sc-for list="{{menuProjects}}" as="m" hint-placeholder-count="3">
+          <button role="menuitem" aria-haspopup="menu" onClick="{{m.click}}" onMouseEnter="{{m.enter}}" style="display:flex; align-items:center; gap:6px; width:100%; height:24px; padding:0 6px; box-sizing:border-box; border:0; border-radius:6px; text-align:left; font-family:inherit; font-size:13px; {{m.style}}">
+            <span style="width:14px; flex:none; display:flex; justify-content:center"><span style="width:7px; height:7px; border-radius:4px; box-sizing:border-box; {{m.dotStyle}}"></span></span>
+            <span style="flex:1; white-space:nowrap">{{m.label}}</span>
+            <span style="font-family:ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace; font-size:11.5px; {{m.rightStyle}}">{{m.right}}</span>
+            <svg width="10" height="10" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"></path></svg>
+          </button>
+        </sc-for>
+        <div style="height:1px; margin:4px 8px; background:{{c.sep}}"></div>
+        <sc-for list="{{menuTail}}" as="m" hint-placeholder-count="4">
+          <sc-if value="{{m.isSep}}" hint-placeholder-val="{{ false }}"><div style="height:1px; margin:4px 8px; background:{{c.sep}}"></div></sc-if>
+          <sc-if value="{{m.isItem}}" hint-placeholder-val="{{ true }}">
+            <button role="menuitem" onClick="{{m.click}}" onMouseEnter="{{m.enter}}" style="display:flex; align-items:center; gap:6px; width:100%; height:24px; padding:0 8px 0 6px; box-sizing:border-box; border:0; border-radius:6px; text-align:left; font-family:inherit; font-size:13px; {{m.style}}">
+              <span style="width:14px; flex:none"></span>
+              <span style="flex:1; white-space:nowrap">{{m.label}}</span>
+              <span style="font-size:12px; {{m.scStyle}}">{{m.sc}}</span>
+            </button>
+          </sc-if>
+        </sc-for>
+      </sc-if>
+    </div>
+    <sc-if value="{{hasSub}}" hint-placeholder-val="{{ false }}">
+      <div role="menu" aria-label="Ambientes" style="position:absolute; left:686px; top:{{subTop}}px; width:220px; z-index:51; {{st.menu}}">
+        <sc-for list="{{subMenu}}" as="m" hint-placeholder-count="5">
+          <sc-if value="{{m.isSep}}" hint-placeholder-val="{{ false }}"><div style="height:1px; margin:4px 8px; background:{{c.sep}}"></div></sc-if>
+          <sc-if value="{{m.isItem}}" hint-placeholder-val="{{ true }}">
+            <button role="menuitemradio" aria-checked="{{m.check}}" onClick="{{m.click}}" onMouseEnter="{{m.enter}}" disabled="{{m.dis}}" style="display:flex; align-items:center; gap:6px; width:100%; height:24px; padding:0 8px 0 6px; box-sizing:border-box; border:0; border-radius:6px; text-align:left; font-family:inherit; font-size:13px; {{m.style}}">
+              <span style="width:14px; flex:none; display:flex; justify-content:center">
+                <sc-if value="{{m.check}}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"></path></svg></sc-if>
+              </span>
+              <span style="flex:1; white-space:nowrap; {{m.labelStyle}}">{{m.label}}</span>
+            </button>
+          </sc-if>
+        </sc-for>
+      </div>
+    </sc-if>
+  </sc-if>
+
+  <!-- Diálogo do Touch ID (sistema) -->
+  <sc-if value="{{s.unlocking}}" hint-placeholder-val="{{ false }}">
+    <div role="alertdialog" aria-label="Touch ID" style="position:absolute; left:440px; top:230px; width:300px; z-index:60; box-sizing:border-box; padding:22px 20px 18px; border-radius:16px; display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; background:{{c.sheet}}; box-shadow:{{c.shadow}}">
+      <img src="/_blob/efcfebfb8147b986b3bc844e95a5b862" alt="" style="width:56px; height:56px">
+      <span style="font-size:13px; line-height:17px; font-weight:600">Kista</span>
+      <span style="font-size:11.5px; line-height:15px; color:{{c.text2}}">O Kista quer destravar o cofre.<br>Toque no Touch ID para permitir.</span>
+      <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" style="margin:6px 0; color:#FF375F" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M5 10a7 7 0 0 1 14 0v2"></path><path d="M8.5 19c.7-1.8 1-3.7 1-5.7V10a2.5 2.5 0 0 1 5 0v3.3"></path><path d="M12 11v2.5c0 2.8-.6 5.2-1.8 7.2"></path><path d="M14.6 16.5c-.2 1.5-.6 2.9-1.1 4"></path><path d="M5 14.5v-1M18.8 15.8c-.2 1.3-.5 2.5-.9 3.5"></path><path d="M6.6 18c.5-1.4.9-3 .9-4.7V10"></path></svg>
+      <div style="display:flex; gap:8px; width:100%">
+        <button onClick="{{finishUnlock}}" style="flex:1; justify-content:center; {{st.btn}}">Usar senha…</button>
+        <button onClick="{{cancelUnlock}}" style="flex:1; justify-content:center; {{st.btn}}">Cancelar</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- Controle do protótipo: aparência -->
+  <sc-if value="{{showToggle}}" hint-placeholder-val="{{ true }}">
+    <div style="position:absolute; right:20px; bottom:16px; z-index:5; display:flex; align-items:center; gap:8px; height:30px; padding:0 4px 0 12px; border-radius:15px; font-size:11px; background:{{c.menu}}; color:{{c.text2}}; box-shadow:{{c.menuShadow}}">
+      Protótipo · aparência
+      <div style="box-sizing:border-box; {{st.segWrap}}">
+        <button onClick="{{setLight}}" style="box-sizing:border-box; {{appLightStyle}}">Claro</button>
+        <button onClick="{{setDark}}" style="box-sizing:border-box; {{appDarkStyle}}">Escuro</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"start":{"editor":"enum","options":["locked","main","homolog","import","missing","empty","menu-locked","menu-active","menu-none","export","restore"],"default":"locked"},"toggle":{"editor":"boolean","default":true},"$preview":{"width":1180,"height":760}}'>
+var NOOP = function () {};
+var FONT = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif";
+var MONO = "ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace";
+var LIGHT = {
+  wall: '#B4C3C7', mbBg: 'rgba(255,255,255,0.45)', mbText: '#1D1D1F', mbCut: '#C9D4D7',
+  win: '#FFFFFF', side: '#EFF1F2', text: '#1D1D1F', text2: '#6E6E73', dim: '#737378',
+  sep: 'rgba(0,0,0,0.09)', fill: 'rgba(0,0,0,0.045)', fill2: 'rgba(0,0,0,0.08)', alt: 'rgba(0,0,0,0.022)',
+  ctl: '#FFFFFF', ctlBorder: 'rgba(0,0,0,0.14)', segBg: 'rgba(0,0,0,0.065)', segSel: '#FFFFFF',
+  accent: '#13606F', accentText: '#13606F', accentSoft: 'rgba(19,96,111,0.10)', focus: 'rgba(19,96,111,0.28)',
+  gold: '#E9C46A', goldText: '#7A5A10', goldSoft: 'rgba(233,196,106,0.22)', goldRow: 'rgba(233,196,106,0.13)', goldLine: 'rgba(176,132,30,0.40)', onGold: '#3B2C06',
+  warn: '#8F5200', warnSoft: 'rgba(255,159,10,0.12)', danger: '#D70015', dangerText: '#C4001A',
+  switchOff: 'rgba(0,0,0,0.16)', menu: 'rgba(246,246,247,0.98)', sheet: '#FFFFFF', scrim: 'rgba(0,0,0,0.16)', input: '#FFFFFF',
+  shadow: '0 22px 60px rgba(0,0,0,0.28), 0 0 0 0.5px rgba(0,0,0,0.22)', menuShadow: '0 10px 30px rgba(0,0,0,0.20), 0 0 0 0.5px rgba(0,0,0,0.16)',
+  toast: 'rgba(30,30,32,0.92)', toastText: '#FFFFFF', newText: '#0F5866', newSoft: 'rgba(19,96,111,0.11)'
+};
+var DARK = {
+  wall: '#0E181B', mbBg: 'rgba(20,20,22,0.55)', mbText: '#F2F2F4', mbCut: '#1A2427',
+  win: '#1E1E20', side: '#2A2A2D', text: '#F2F2F4', text2: '#A1A1A6', dim: '#8E8E93',
+  sep: 'rgba(255,255,255,0.09)', fill: 'rgba(255,255,255,0.055)', fill2: 'rgba(255,255,255,0.10)', alt: 'rgba(255,255,255,0.025)',
+  ctl: 'rgba(255,255,255,0.09)', ctlBorder: 'rgba(255,255,255,0.12)', segBg: 'rgba(255,255,255,0.07)', segSel: 'rgba(255,255,255,0.20)',
+  accent: '#1B7A8C', accentText: '#6CC3D1', accentSoft: 'rgba(108,195,209,0.14)', focus: 'rgba(108,195,209,0.30)',
+  gold: '#E9C46A', goldText: '#E9C46A', goldSoft: 'rgba(233,196,106,0.13)', goldRow: 'rgba(233,196,106,0.07)', goldLine: 'rgba(233,196,106,0.32)', onGold: '#2A1F04',
+  warn: '#FFB340', warnSoft: 'rgba(255,179,64,0.12)', danger: '#FF453A', dangerText: '#FF6961',
+  switchOff: 'rgba(255,255,255,0.18)', menu: 'rgba(44,44,47,0.98)', sheet: '#2A2A2D', scrim: 'rgba(0,0,0,0.35)', input: 'rgba(0,0,0,0.22)',
+  shadow: '0 22px 60px rgba(0,0,0,0.6), 0 0 0 0.5px rgba(255,255,255,0.14)', menuShadow: '0 10px 30px rgba(0,0,0,0.5), 0 0 0 0.5px rgba(255,255,255,0.14)',
+  toast: 'rgba(245,245,247,0.95)', toastText: '#1D1D1F', newText: '#6CC3D1', newSoft: 'rgba(108,195,209,0.14)'
+};
+var SAMPLE = '# .env antigo do atlas-api\nDATABASE_URL=postgres://localhost:5432/atlas\nREDIS_URL=redis://localhost:6380\nPORT=3000\nSTRIPE_SECRET_KEY=sk_test_falso_456\nSENTRY_DSN=https://falso@sentry.exemplo.dev/1\nSMTP_HOST=smtp.exemplo.dev\nFEATURE_FLAGS\nSTRIPE_SECRET_KEY=sk_test_falso_789';
+
+class Component extends DCLogic {
+  seed() {
+    return [
+      { id: 'atlas', name: 'Atlas API', folders: ['~/dev/atlas-api'], envs: ['local', 'homolog'], vars: {
+        base: { SMTP_HOST: 'smtp.exemplo.dev', SMTP_USER: 'atlas', SMTP_PASS: 's3gr3do-falso-9x', OPENAI_API_KEY: 'sk-falso-123', S3_BUCKET: 'atlas-files' },
+        local: { DATABASE_URL: 'postgres://localhost:5432/atlas', REDIS_URL: 'redis://localhost:6379', PORT: '3000', NODE_ENV: 'development' },
+        homolog: { DATABASE_URL: 'postgres://hml-db.interno:5432/atlas', SMTP_HOST: 'smtp-hml.exemplo.dev', NODE_ENV: 'staging' } } },
+      { id: 'portal', name: 'Portal Web', folders: ['~/dev/portal-web'], envs: ['local', 'homolog'], vars: {
+        base: { NEXT_PUBLIC_APP_NAME: 'Portal', AUTH_SECRET: 'falso-auth-abc' },
+        local: { NEXT_PUBLIC_API_URL: 'http://localhost:3000' },
+        homolog: { NEXT_PUBLIC_API_URL: 'https://api-hml.exemplo.dev' } } },
+      { id: 'fat', name: 'Faturamento', folders: [], envs: ['local'], vars: { base: {}, local: {} } }
+    ];
+  }
+
+  cur() {
+    var st = this.props.start || 'locked';
+    var d = { screen: 'main', unlocked: true, unlocking: false, win: true, projects: null, sel: 'atlas', layer: 'local',
+      active: { atlas: 'local', portal: null, fat: null }, revealed: null, query: '', showInh: true, sheet: null,
+      menuOpen: false, sub: null, hl: null, editing: null, editVal: '', confirmDel: null, toast: null, envPop: false, more: false,
+      imp: { src: 'paste', target: 'local', text: SAMPLE, del: false, file: true },
+      exp: { p1: '', p2: '' }, rb: { file: true, pw: '', mode: 'merge' },
+      nv: { key: '', val: '', show: false, layer: null },
+      np: { name: '', folder: null, envs: { local: true, homolog: true, producao: false }, importEnv: true, fromImport: false },
+      ne: { name: '' }, dark: null };
+    if (st === 'locked') { d.screen = 'locked'; d.unlocked = false; }
+    else if (st === 'homolog') { d.layer = 'homolog'; d.revealed = 'SMTP_HOST'; }
+    else if (st === 'import') { d.sheet = 'import'; }
+    else if (st === 'missing') { d.screen = 'missing'; d.unlocked = false; }
+    else if (st === 'empty') { d.projects = []; d.sel = null; }
+    else if (st === 'menu-locked') { d.screen = 'locked'; d.unlocked = false; d.menuOpen = true; }
+    else if (st === 'menu-active') { d.menuOpen = true; d.sub = 'atlas'; d.hl = 'p:atlas'; }
+    else if (st === 'menu-none') { d.menuOpen = true; d.active = { atlas: null, portal: null, fat: null }; d.layer = 'base'; }
+    else if (st === 'export') { d.sheet = 'export'; d.exp = { p1: 'bau-de-runas-2026', p2: 'bau-de-runas-2026' }; }
+    else if (st === 'restore') { d.screen = 'missing'; d.unlocked = false; d.sheet = 'restore'; d.rb = { file: true, pw: '', mode: 'replace' }; }
+    var s = Object.assign(d, this.state || {});
+    if (!s.projects) s.projects = this.seed();
+    if (s.projects.length && !s.projects.find(function (x) { return x.id === s.sel; })) s.sel = s.projects[0].id;
+    return s;
+  }
+
+  proj(s) { return s.projects.find(function (x) { return x.id === s.sel; }) || null; }
+
+  mutate(fn, extra) {
+    var s = this.cur();
+    var ps = JSON.parse(JSON.stringify(s.projects));
+    var p = ps.find(function (x) { return x.id === s.sel; });
+    fn(ps, p, s);
+    this.setState(Object.assign({ projects: ps }, extra || {}));
+  }
+
+  toast(msg) {
+    var self = this;
+    this.setState({ toast: msg });
+    clearTimeout(this._tt);
+    this._tt = setTimeout(function () { self.setState({ toast: null }); }, 2800);
+  }
+
+  unlock() {
+    var s = this.cur();
+    var self = this;
+    if (s.screen === 'missing') { this.setState({ win: true, menuOpen: false, sub: null, hl: null }); return; }
+    this.setState({ unlocking: true, menuOpen: false, sub: null, hl: null });
+    clearTimeout(this._ut);
+    this._ut = setTimeout(function () { self.finishUnlock(); }, 1500);
+  }
+  finishUnlock() { clearTimeout(this._ut); this.setState({ unlocking: false, unlocked: true, screen: 'main', win: true }); }
+
+  lock() {
+    this.setState({ unlocked: false, screen: 'locked', revealed: null, sheet: null, menuOpen: false, sub: null, hl: null,
+      editing: null, confirmDel: null, envPop: false, more: false });
+  }
+
+  setActive(pid, env) {
+    var s = this.cur();
+    var p = s.projects.find(function (x) { return x.id === pid; });
+    var a = Object.assign({}, s.active); a[pid] = env;
+    this.setState({ active: a, menuOpen: false, sub: null, hl: null, envPop: false });
+    if (env) this.toast(p.name + ': ' + env + ' ativo em ' + p.folders[0]);
+    else this.toast(p.name + ': desativado — o terminal deixa de receber as variáveis');
+  }
+
+  reveal(k) {
+    var s = this.cur();
+    var self = this;
+    this.setState({ revealed: s.revealed === k ? null : k });
+    clearTimeout(this._rt);
+    this._rt = setTimeout(function () { self.setState({ revealed: null }); }, 30000);
+  }
+
+  parse(text) {
+    var out = {}, order = [], warns = [], seen = {};
+    String(text || '').split('\n').forEach(function (raw, i) {
+      var ln = i + 1;
+      var l = raw.trim();
+      if (!l || l.charAt(0) === '#') return;
+      if (l.indexOf('export ') === 0) l = l.slice(7).trim();
+      var eq = l.indexOf('=');
+      if (eq < 1) { warns.push('Linha ' + ln + ': “' + l.slice(0, 28) + '” não tem “=” e será ignorada.'); return; }
+      var k = l.slice(0, eq).trim();
+      var v = l.slice(eq + 1).trim();
+      if ((v.charAt(0) === '"' && v.slice(-1) === '"') || (v.charAt(0) === "'" && v.slice(-1) === "'")) v = v.slice(1, -1);
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k)) { warns.push('Linha ' + ln + ': “' + k + '” não é uma chave válida e será ignorada.'); return; }
+      if (seen[k]) warns.push('Linha ' + ln + ': ' + k + ' aparece de novo (linha ' + seen[k] + ') — vale o último valor.');
+      else order.push(k);
+      seen[k] = ln; out[k] = v;
+    });
+    return { out: out, order: order, warns: warns };
+  }
+
+  slug(n) {
+    return String(n || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'novo-projeto';
+  }
+
+  renderVals() {
+    var self = this;
+    var s = this.cur();
+    var dark = s.dark != null ? s.dark : !!this.props.dark;
+    var c = dark ? DARK : LIGHT;
+    var ps = s.projects;
+    var p = this.proj(s);
+
+    var btnBase = 'display:inline-flex; align-items:center; gap:6px; box-sizing:border-box; font-family:' + FONT + '; font-weight:500; cursor:pointer; ';
+    var st = {
+      btn: btnBase + 'height:24px; padding:0 11px; border-radius:7px; font-size:13px; background:' + c.ctl + '; color:' + c.text + '; border:0.5px solid ' + c.ctlBorder + '; box-shadow:0 0.5px 1.5px rgba(0,0,0,0.10)',
+      btnP: btnBase + 'height:24px; padding:0 11px; border-radius:7px; font-size:13px; background:' + c.accent + '; color:#FFFFFF; border:0.5px solid transparent; box-shadow:0 0.5px 1.5px rgba(0,0,0,0.15)',
+      btnOff: btnBase + 'height:24px; padding:0 11px; border-radius:7px; font-size:13px; background:' + c.fill2 + '; color:' + c.text2 + '; border:0.5px solid transparent; cursor:default',
+      btnDanger: btnBase + 'height:24px; padding:0 11px; border-radius:7px; font-size:13px; background:' + c.danger + '; color:#FFFFFF; border:0.5px solid transparent',
+      btnLg: btnBase + 'height:32px; padding:0 18px; border-radius:16px; font-size:13px; background:' + c.ctl + '; color:' + c.text + '; border:0.5px solid ' + c.ctlBorder + '; box-shadow:0 1px 2px rgba(0,0,0,0.10)',
+      btnLgP: btnBase + 'height:32px; padding:0 18px; border-radius:16px; font-size:13px; background:' + c.accent + '; color:#FFFFFF; border:0.5px solid transparent; box-shadow:0 1px 2px rgba(0,0,0,0.18)',
+      iconBtn: 'width:24px; height:24px; flex:none; padding:0; border:0; border-radius:6px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; background:transparent; color:' + c.text2,
+      tbGroup: 'display:flex; align-items:center; height:30px; padding:0 2px; box-sizing:border-box; border-radius:15px; background:' + c.ctl + '; border:0.5px solid ' + c.ctlBorder + '; box-shadow:0 1px 2px rgba(0,0,0,0.06)',
+      tbBtn: 'width:34px; height:26px; padding:0; border:0; border-radius:13px; display:flex; align-items:center; justify-content:center; cursor:pointer; background:transparent; color:' + c.text,
+      input: 'height:26px; width:100%; box-sizing:border-box; padding:0 9px; border-radius:7px; outline:none; font-family:' + FONT + '; font-size:13px; background:' + c.input + '; color:' + c.text + '; border:0.5px solid ' + c.ctlBorder,
+      inputMono: 'height:26px; width:100%; box-sizing:border-box; padding:0 9px; border-radius:7px; outline:none; font-family:' + MONO + '; font-size:12px; background:' + c.input + '; color:' + c.text + '; border:0.5px solid ' + c.ctlBorder,
+      segWrap: 'display:inline-flex; padding:2px; gap:2px; border-radius:8px; background:' + c.segBg,
+      menu: 'box-sizing:border-box; padding:6px; border-radius:12px; font-size:13px; background:' + c.menu + '; color:' + c.text + '; box-shadow:' + c.menuShadow,
+      sheet: 'box-sizing:border-box; padding:20px; border-radius:16px; display:flex; flex-direction:column; gap:12px; background:' + c.sheet + '; color:' + c.text + '; box-shadow:' + c.shadow,
+      tagInh: 'display:inline-flex; align-items:center; height:18px; padding:0 7px; border-radius:9px; font-size:11px; font-weight:500; white-space:nowrap; color:' + c.text2 + '; border:0.5px solid ' + c.ctlBorder,
+      tagOvr: 'display:inline-flex; align-items:center; height:18px; padding:0 7px; border-radius:9px; font-size:11px; font-weight:500; white-space:nowrap; color:' + c.goldText + '; background:' + c.goldSoft + '; border:0.5px solid ' + c.goldLine,
+      tagNew: 'display:inline-flex; align-items:center; height:18px; padding:0 7px; border-radius:9px; font-size:11px; font-weight:500; white-space:nowrap; color:' + c.newText + '; background:' + c.newSoft,
+      tagChg: 'display:inline-flex; align-items:center; height:18px; padding:0 7px; border-radius:9px; font-size:11px; font-weight:500; white-space:nowrap; color:' + c.goldText + '; background:' + c.goldSoft
+    };
+    var seg = function (sel) {
+      return 'display:inline-flex; align-items:center; gap:6px; height:22px; padding:0 12px; border:0; border-radius:6px; font-family:' + FONT + '; font-size:12px; font-weight:500; cursor:pointer; color:' + c.text + '; background:' + (sel ? c.segSel : 'transparent') + '; box-shadow:' + (sel ? '0 1px 2px rgba(0,0,0,0.16)' : 'none');
+    };
+    var mk = function (id, label, click, o) {
+      o = o || {};
+      var hl = s.hl === id && !o.dis;
+      return { isItem: true, isSep: false, label: label, sc: o.sc || '', right: o.right || '', check: !!o.check, dis: !!o.dis,
+        style: 'cursor:' + (o.dis ? 'default' : 'pointer') + '; color:' + (o.dis ? c.text2 : (hl ? '#FFFFFF' : c.text)) + '; background:' + (hl ? c.accent : 'transparent'),
+        scStyle: 'color:' + (hl ? 'rgba(255,255,255,0.8)' : c.text2),
+        labelStyle: o.mono ? 'font-family:' + MONO + '; font-size:12px' : '',
+        rightStyle: 'color:' + (hl ? 'rgba(255,255,255,0.85)' : (o.gold ? c.goldText : c.text2)),
+        dotStyle: o.dot ? 'background:#E9C46A' : 'border:1px solid ' + (hl ? 'rgba(255,255,255,0.8)' : c.text2),
+        enter: function () { if (!o.dis) self.setState(Object.assign({ hl: id }, o.enterExtra || {})); },
+        click: o.dis ? NOOP : click };
+    };
+    var SEP = { isItem: false, isSep: true };
+
+    // ---------- sidebar
+    var side = ps.map(function (x) {
+      var a = s.active[x.id];
+      var sel = p && x.id === p.id;
+      return {
+        name: x.name, on: !!a,
+        sub: a ? a + ' ativo' : (x.folders.length ? 'desativado' : 'sem pasta'),
+        rowStyle: 'background:' + (sel ? c.accent : 'transparent') + '; color:' + (sel ? '#FFFFFF' : c.text),
+        subStyle: 'color:' + (sel ? 'rgba(255,255,255,0.85)' : (a ? c.goldText : c.text2)),
+        iconStyle: 'color:' + (sel ? '#FFFFFF' : c.accentText),
+        pick: function () { self.setState({ sel: x.id, layer: s.active[x.id] || 'base', revealed: null, editing: null, query: '', envPop: false, more: false }); }
+      };
+    });
+
+    // ---------- project detail
+    var layer = s.layer;
+    if (p && layer !== 'base' && p.envs.indexOf(layer) < 0) layer = 'base';
+    var layers = [], rows = [], counts = { inhAll: 0, own: 0, ovr: 0, total: 0 }, folders = [], banner = {}, footer = '', baseInfo = '', layerEmpty = false, noMatch = false;
+    var envMenu = [], moreMenu = [];
+    if (p) {
+      folders = p.folders.map(function (f) { return { path: f }; });
+      layers = [{ key: 'base', label: 'Base', isBase: true }].concat(p.envs.map(function (e) { return { key: e, label: e, isBase: false }; }));
+      layers.forEach(function (l) {
+        l.sel = layer === l.key;
+        l.isAct = !l.isBase && s.active[p.id] === l.key;
+        l.style = seg(l.sel) + (l.isBase ? '' : '; font-family:' + MONO);
+        l.pick = function () { self.setState({ layer: l.key, revealed: null, editing: null }); };
+      });
+      var base = p.vars.base || {};
+      var raw = [];
+      if (layer === 'base') {
+        Object.keys(base).forEach(function (k) { raw.push({ key: k, val: base[k], kind: 'own' }); });
+      } else {
+        var env = p.vars[layer] || {};
+        Object.keys(env).forEach(function (k) { raw.push({ key: k, val: env[k], kind: (k in base) ? 'ovr' : 'own' }); });
+        Object.keys(base).forEach(function (k) { if (!(k in env)) { counts.inhAll++; if (s.showInh) raw.push({ key: k, val: base[k], kind: 'inh' }); } });
+      }
+      counts.own = raw.filter(function (r) { return r.kind !== 'inh'; }).length;
+      counts.ovr = raw.filter(function (r) { return r.kind === 'ovr'; }).length;
+      counts.total = counts.own + counts.inhAll;
+      var q = s.query.trim().toUpperCase();
+      var filtered = raw.filter(function (r) { return !q || r.key.toUpperCase().indexOf(q) >= 0; })
+        .sort(function (a, b) { return a.key.localeCompare(b.key); });
+      layerEmpty = raw.length === 0 && !q;
+      noMatch = raw.length > 0 && filtered.length === 0;
+      rows = filtered.map(function (r, i) {
+        var rev = s.revealed === r.key;
+        var ed = s.editing === r.key && r.kind !== 'inh';
+        return {
+          key: r.key, shown: rev ? r.val : '••••••••••••', rev: rev, notRev: !rev, ed: ed, notEd: !ed,
+          inh: r.kind === 'inh', own: r.kind !== 'inh', ovr: r.kind === 'ovr',
+          rowStyle: 'background:' + (r.kind === 'ovr' ? c.goldRow : (i % 2 ? c.alt : 'transparent')),
+          keyStyle: 'color:' + (r.kind === 'inh' ? c.dim : c.text),
+          valStyle: 'color:' + (rev ? (r.kind === 'inh' ? c.dim : c.text) : c.text2) + '; letter-spacing:' + (rev ? '0' : '1px') + (rev ? '; user-select:text' : '; user-select:none'),
+          eyeStyle: st.iconBtn + (rev ? '; color:' + c.accentText + '; background:' + c.accentSoft : ''),
+          eyeLabel: rev ? 'Ocultar ' + r.key : 'Revelar ' + r.key,
+          reveal: function () { self.reveal(r.key); },
+          copy: function () { self.toast(r.key + ' copiada · a área de transferência é limpa em 60 s'); },
+          edit: function () { self.setState({ editing: r.key, editVal: r.val, revealed: null }); },
+          del: function () { self.setState({ confirmDel: { key: r.key, layer: layer, ovr: r.kind === 'ovr' } }); },
+          override: function () { self.mutate(function (ps2, p2) { p2.vars[layer][r.key] = r.val; }, { editing: r.key, editVal: r.val, revealed: null }); }
+        };
+      });
+      if (layer === 'base') {
+        baseInfo = p.envs.length ? 'Herdada por ' + p.envs.join(' e ') : 'Nenhum ambiente ainda';
+        footer = counts.own + ' variáve' + (counts.own === 1 ? 'l' : 'is') + ' na Base';
+      } else {
+        footer = counts.total + ' variáveis em ' + layer + ' · ' + counts.own + ' próprias · ' + counts.inhAll + ' da Base · ' + counts.ovr + ' sobrescrita' + (counts.ovr === 1 ? '' : 's');
+      }
+      // banner
+      var act = s.active[p.id];
+      var canAct = p.folders.length > 0 && p.envs.length > 0;
+      var pickEnv = act || (layer !== 'base' ? layer : p.envs[0]) || '—';
+      banner = {
+        on: !!act, noAct: !canAct,
+        title: act ? 'Ambiente ativo: ' + act : 'Nenhum ambiente ativo',
+        desc: act ? 'Base + ' + act + ' chegam ao terminal dentro de ' + p.folders.join(' e ') + '.'
+          : (canAct ? 'O terminal não recebe variáveis deste projeto.' : (p.folders.length ? 'Crie um ambiente para poder ativá-lo.' : 'Ligue uma pasta ao projeto para poder ativar um ambiente.')),
+        style: act ? 'background:' + c.goldSoft + '; border:0.5px solid ' + c.goldLine : 'background:' + c.fill + '; border:0.5px solid ' + c.sep,
+        badgeStyle: act ? 'background:' + c.gold + '; color:' + c.onGold : 'background:transparent; color:' + c.text2 + '; border:1.5px solid ' + c.ctlBorder,
+        pick: pickEnv,
+        pickStyle: 'background:' + c.ctl + '; border:0.5px solid ' + c.ctlBorder + '; color:' + (act ? c.text : c.text2) + '; box-shadow:0 0.5px 1.5px rgba(0,0,0,0.10); opacity:' + (canAct ? '1' : '0.5'),
+        trackStyle: 'background:' + (act ? c.accent : c.switchOff) + '; opacity:' + (canAct ? '1' : '0.45'),
+        knobStyle: 'left:' + (act ? '18px' : '2px')
+      };
+      envMenu = [mk('ep:none', 'Desativado', function () { self.setActive(p.id, null); }, { check: !act }), SEP]
+        .concat(p.envs.map(function (e) { return mk('ep:' + e, e, function () { self.setActive(p.id, e); }, { check: act === e, mono: true }); }));
+      envMenu.forEach(function (m) { if (m.labelStyle) m.style += '; font-family:' + MONO + '; font-size:12px'; });
+      moreMenu = [
+        mk('mo:exp', 'Exportar backup…', function () { self.setState({ more: false, hl: null, sheet: 'export', exp: { p1: '', p2: '' } }); }),
+        mk('mo:imp', 'Importar backup…', function () { self.setState({ more: false, hl: null, sheet: 'restore', rb: { file: true, pw: '', mode: 'merge' } }); }),
+        SEP,
+        mk('mo:term', 'Abrir pasta no Terminal', function () { self.setState({ more: false, hl: null }); self.toast(p.folders.length ? 'Abrindo o Terminal em ' + p.folders[0] : 'Ligue uma pasta primeiro'); }, { dis: !p.folders.length })
+      ];
+    }
+
+    // ---------- menu bar
+    var anyActive = s.unlocked && ps.some(function (x) { return !!s.active[x.id]; });
+    var nActive = ps.filter(function (x) { return !!s.active[x.id]; }).length;
+    var close = { menuOpen: false, sub: null, hl: null };
+    var menuProjects = ps.map(function (x) {
+      var a = s.active[x.id];
+      var m = mk('p:' + x.id, x.name, function () { self.setState({ sub: s.sub === x.id ? null : x.id, hl: 'p:' + x.id }); },
+        { right: a ? a : (x.folders.length ? 'desativado' : 'sem pasta'), gold: !!a, dot: !!a, enterExtra: { sub: x.id } });
+      if (s.sub === x.id && s.hl && s.hl.indexOf('s:') === 0) m.style = 'cursor:pointer; color:' + c.text + '; background:' + c.fill2;
+      return m;
+    });
+    var subIdx = ps.findIndex(function (x) { return x.id === s.sub; });
+    var sp = subIdx >= 0 ? ps[subIdx] : null;
+    var subMenu = [];
+    if (sp) {
+      var spa = s.active[sp.id];
+      var noF = !sp.folders.length;
+      if (noF) subMenu.push(mk('s:nofolder', 'Ligue uma pasta para ativar', NOOP, { dis: true }), SEP);
+      subMenu.push(mk('s:none', 'Desativado', function () { self.setActive(sp.id, null); }, { check: !spa }));
+      subMenu.push(SEP);
+      sp.envs.forEach(function (e) { subMenu.push(mk('s:' + e, e, function () { self.setActive(sp.id, e); }, { check: spa === e, dis: noF, mono: true })); });
+      subMenu.push(SEP);
+      subMenu.push(mk('s:open', 'Abrir no Kista…', function () { self.setState(Object.assign({ win: true, sel: sp.id, layer: spa || 'base' }, close)); }));
+    }
+    var menuTail = [
+      mk('t:lock', 'Travar cofre', function () { self.lock(); }, { sc: '⌘L' }),
+      mk('t:open', 'Abrir Kista…', function () { self.setState(Object.assign({ win: true }, close)); }, { sc: '⌘O' }),
+      SEP,
+      mk('t:quit', 'Sair do Kista', function () { self.setState(Object.assign({ win: false }, close)); }, { sc: '⌘Q' })
+    ];
+    var lockedMenu = [
+      mk('l:unlock', 'Destravar com Touch ID…', function () { self.unlock(); }),
+      SEP,
+      mk('l:open', 'Abrir Kista…', function () { self.setState(Object.assign({ win: true }, close)); }, { sc: '⌘O' }),
+      SEP,
+      mk('l:quit', 'Sair do Kista', function () { self.setState(Object.assign({ win: false }, close)); }, { sc: '⌘Q' })
+    ];
+
+    // ---------- import sheet
+    var imp = {};
+    if (s.sheet === 'import' && p) {
+      var r = this.parse(s.imp.text);
+      var tgtKey = (s.imp.target === 'base' || p.envs.indexOf(s.imp.target) >= 0) ? s.imp.target : 'base';
+      var tgt = p.vars[tgtKey] || {};
+      var b2 = p.vars.base || {};
+      var warns = r.warns.slice();
+      var items = [];
+      r.order.forEach(function (k) {
+        var v = r.out[k], stt, ovr = false;
+        if (k in tgt) stt = tgt[k] === v ? 'igual' : 'alterada';
+        else if (tgtKey !== 'base' && (k in b2)) {
+          if (b2[k] === v) { stt = 'igual'; warns.push(k + ' já vem da Base com o mesmo valor; não será copiada para ' + tgtKey + '.'); }
+          else { stt = 'nova'; ovr = true; }
+        } else stt = 'nova';
+        items.push({ key: k, st: stt, ovr: ovr, v: v });
+      });
+      var rank = { nova: 0, alterada: 1, igual: 2 };
+      items.sort(function (a, b) { return rank[a.st] - rank[b.st] || a.key.localeCompare(b.key); });
+      var nNew = items.filter(function (i) { return i.st === 'nova'; }).length;
+      var nChg = items.filter(function (i) { return i.st === 'alterada'; }).length;
+      var nSame = items.length - nNew - nChg;
+      var n = nNew + nChg;
+      var isPaste = s.imp.src === 'paste';
+      var cant = n === 0 || (!isPaste && !s.imp.file);
+      var setImp = function (patch) { self.setState({ imp: Object.assign({}, s.imp, patch) }); };
+      imp = {
+        isPaste: isPaste, isFile: !isPaste, noFile: !s.imp.file,
+        srcPaste: function () { setImp({ src: 'paste', del: false }); },
+        srcFile: function () { setImp({ src: 'file' }); },
+        srcPasteStyle: seg(isPaste), srcFileStyle: seg(!isPaste),
+        onText: function (e) { setImp({ text: e.target.value }); },
+        filePath: (p.folders[0] || '~/Downloads') + '/.env',
+        clearFile: function () { setImp({ file: false }); },
+        pickFile: function () { setImp({ file: true }); },
+        targets: [{ key: 'base', label: 'Base' }].concat(p.envs.map(function (e) { return { key: e, label: e }; })).map(function (t) {
+          return { label: t.label, style: seg(tgtKey === t.key) + (t.key === 'base' ? '' : '; font-family:' + MONO), pick: function () { setImp({ target: t.key }); } };
+        }),
+        nNew: nNew, nChg: nChg, nSame: nSame,
+        items: items.map(function (i) {
+          return { key: i.key, ovr: i.ovr, tag: i.st, note: i.st === 'alterada' ? 'valor diferente do atual' : '',
+            keyStyle: 'color:' + (i.st === 'igual' ? c.dim : c.text),
+            tagStyle: i.st === 'nova' ? st.tagNew : (i.st === 'alterada' ? st.tagChg : st.tagInh) };
+        }),
+        warns: warns.map(function (w) { return { t: w }; }), hasWarns: warns.length > 0,
+        toggleDel: function () { setImp({ del: !s.imp.del }); },
+        delStyle: 'color:' + (isPaste ? c.text2 : c.text),
+        delHint: isPaste ? 'só ao importar de um arquivo' : 'vai para a Lixeira',
+        cant: cant,
+        goStyle: cant ? st.btnOff : st.btnP,
+        goLabel: n ? 'Importar ' + n + ' variáve' + (n === 1 ? 'l' : 'is') : 'Nada para importar',
+        go: function () {
+          var label = tgtKey === 'base' ? 'Base' : tgtKey;
+          self.mutate(function (ps2, p2) {
+            items.forEach(function (i) { if (i.st !== 'igual') p2.vars[tgtKey][i.key] = i.v; });
+          }, { sheet: null, layer: tgtKey, query: '' });
+          self.toast(n + ' variáve' + (n === 1 ? 'l importada' : 'is importadas') + ' em ' + label + (!isPaste && s.imp.del ? ' · .env original na Lixeira' : ''));
+        }
+      };
+    }
+
+    // ---------- export
+    var p1 = s.exp.p1, p2 = s.exp.p2;
+    var score = !p1 ? 0 : (p1.length < 8 ? 1 : (p1.length < 12 ? 2 : (p1.length < 16 ? 3 : 4)));
+    var barColor = score <= 1 ? c.danger : (score === 2 ? c.warn : c.accentText);
+    var expOk = p1.length >= 8 && p1 === p2;
+    var totalVars = ps.reduce(function (acc, x) { return acc + Object.keys(x.vars).reduce(function (a2, k) { return a2 + Object.keys(x.vars[k]).length; }, 0); }, 0);
+    var totalEnvs = ps.reduce(function (acc, x) { return acc + x.envs.length; }, 0);
+    var exp = {
+      summary: ps.length + ' projetos · ' + totalEnvs + ' ambientes · ' + totalVars + ' variáveis',
+      onP1: function (e) { self.setState({ exp: Object.assign({}, s.exp, { p1: e.target.value }) }); },
+      onP2: function (e) { self.setState({ exp: Object.assign({}, s.exp, { p2: e.target.value }) }); },
+      bars: [1, 2, 3, 4].map(function (i) { return { style: 'background:' + (i <= score ? barColor : c.fill2) }; }),
+      strength: ['Digite uma senha', 'Fraca · use pelo menos 8 caracteres', 'Razoável', 'Boa', 'Forte'][score],
+      match: !p2 ? '' : (p1 === p2 ? 'As senhas conferem' : 'As senhas não conferem'),
+      matchStyle: 'color:' + (p1 === p2 ? c.accentText : c.dangerText),
+      cant: !expOk, goStyle: expOk ? st.btnP : st.btnOff,
+      go: function () { self.setState({ sheet: null, exp: { p1: '', p2: '' } }); self.toast('Backup salvo em ~/Documentos/Kista-2026-12-08.kistabak'); }
+    };
+
+    // ---------- restore
+    var fromMissing = s.screen === 'missing';
+    var rbOk = s.rb.file && s.rb.pw.length > 0;
+    var setRb = function (patch) { self.setState({ rb: Object.assign({}, s.rb, patch) }); };
+    var rb = {
+      noFile: !s.rb.file, fromMissing: fromMissing, canMerge: !fromMissing,
+      isMerge: s.rb.mode === 'merge', isReplace: s.rb.mode === 'replace',
+      setMerge: function () { setRb({ mode: 'merge' }); }, setReplace: function () { setRb({ mode: 'replace' }); },
+      clearFile: function () { setRb({ file: false }); }, pickFile: function () { setRb({ file: true }); },
+      onPw: function (e) { setRb({ pw: e.target.value }); },
+      cant: !rbOk, goStyle: rbOk ? st.btnP : st.btnOff,
+      go: function () {
+        self.setState({ sheet: null, screen: 'main', unlocked: true, projects: null, sel: 'atlas', layer: 'local', active: { atlas: 'local', portal: null, fat: null }, rb: { file: true, pw: '', mode: 'merge' } });
+        self.toast('Backup restaurado · 3 projetos, 16 variáveis');
+      }
+    };
+
+    // ---------- new variable
+    var nvLayer = s.nv.layer || layer;
+    if (p && nvLayer !== 'base' && p.envs.indexOf(nvLayer) < 0) nvLayer = 'base';
+    var nvKeyOk = /^[A-Z_][A-Z0-9_]*$/.test(s.nv.key);
+    var nvExists = p && s.nv.key && p.vars[nvLayer] && (s.nv.key in p.vars[nvLayer]);
+    var nvInBase = p && nvLayer !== 'base' && s.nv.key && (s.nv.key in (p.vars.base || {}));
+    var nvOk = nvKeyOk && s.nv.val.length > 0;
+    var setNv = function (patch) { self.setState({ nv: Object.assign({}, s.nv, patch) }); };
+    var nvMsg = '', nvMsgStyle = 'color:' + c.text2;
+    if (s.nv.key && !nvKeyOk) { nvMsg = 'Use letras maiúsculas, números e _ (não pode começar com número).'; nvMsgStyle = 'color:' + c.dangerText; }
+    else if (nvExists) { nvMsg = s.nv.key + ' já existe em ' + (nvLayer === 'base' ? 'Base' : nvLayer) + '; o valor será substituído.'; nvMsgStyle = 'color:' + c.warn; }
+    else if (nvInBase) { nvMsg = 'Vai sobrescrever o valor da Base em ' + nvLayer + '.'; nvMsgStyle = 'color:' + c.goldText; }
+    var nv = {
+      hide: !s.nv.show,
+      onKey: function (e) { setNv({ key: e.target.value.toUpperCase().replace(/[\s-]+/g, '_') }); },
+      onVal: function (e) { setNv({ val: e.target.value }); },
+      toggleShow: function () { setNv({ show: !s.nv.show }); },
+      targets: p ? [{ key: 'base', label: 'Base' }].concat(p.envs.map(function (e) { return { key: e, label: e }; })).map(function (t) {
+        return { label: t.label, style: seg(nvLayer === t.key) + (t.key === 'base' ? '' : '; font-family:' + MONO), pick: function () { setNv({ layer: t.key }); } };
+      }) : [],
+      hasMsg: !!nvMsg, msg: nvMsg, msgStyle: nvMsgStyle,
+      cant: !nvOk, goStyle: nvOk ? st.btnP : st.btnOff,
+      go: function () {
+        var k = s.nv.key, v = s.nv.val;
+        self.mutate(function (ps2, p2) { p2.vars[nvLayer][k] = v; }, { sheet: null, layer: nvLayer, nv: { key: '', val: '', show: false, layer: null } });
+        self.toast(k + ' adicionada em ' + (nvLayer === 'base' ? 'Base' : nvLayer));
+      }
+    };
+
+    // ---------- new project
+    var setNp = function (patch) { self.setState({ np: Object.assign({}, s.np, patch) }); };
+    var npOk = s.np.name.trim().length > 0;
+    var np = {
+      hint: s.np.fromImport ? 'Primeiro, crie o projeto que vai guardar as variáveis do .env.' : 'Um projeto corresponde a um repositório. Você pode ligar mais pastas depois.',
+      hasFolder: !!s.np.folder,
+      folderLabel: s.np.folder ? 'Trocar…' : 'Escolher pasta…',
+      onName: function (e) { setNp({ name: e.target.value }); },
+      pickFolder: function () { setNp({ folder: '~/dev/' + self.slug(s.np.name) }); },
+      toggleImport: function () { setNp({ importEnv: !s.np.importEnv }); },
+      envs: ['local', 'homolog', 'producao'].map(function (e) { return { name: e, on: !!s.np.envs[e], toggle: function () { var o = Object.assign({}, s.np.envs); o[e] = !o[e]; setNp({ envs: o }); } }; }),
+      cant: !npOk, goStyle: npOk ? st.btnP : st.btnOff,
+      go: function () {
+        var id = 'p' + Date.now();
+        var envs = ['local', 'homolog', 'producao'].filter(function (e) { return s.np.envs[e]; });
+        var proj = { id: id, name: s.np.name.trim(), folders: s.np.folder ? [s.np.folder] : [], envs: envs, vars: { base: {} } };
+        envs.forEach(function (e) { proj.vars[e] = {}; });
+        var withImport = !!s.np.folder && s.np.importEnv;
+        var a = Object.assign({}, s.active); a[id] = null;
+        self.mutate(function (ps2) { ps2.push(proj); }, {
+          sel: id, layer: 'base', active: a, query: '',
+          sheet: withImport ? 'import' : null,
+          imp: { src: 'file', target: 'base', text: SAMPLE, del: false, file: true },
+          np: { name: '', folder: null, envs: { local: true, homolog: true, producao: false }, importEnv: true, fromImport: false }
+        });
+        self.toast('Projeto ' + proj.name + ' criado');
+      }
+    };
+
+    // ---------- new env
+    var neName = s.ne.name;
+    var neOk = p && /^[a-z][a-z0-9-]*$/.test(neName) && p.envs.indexOf(neName) < 0 && neName !== 'base';
+    var ne = {
+      onName: function (e) { self.setState({ ne: { name: e.target.value.toLowerCase().replace(/\s+/g, '-') } }); },
+      cant: !neOk, goStyle: neOk ? st.btnP : st.btnOff,
+      go: function () { self.mutate(function (ps2, p2) { p2.envs.push(neName); p2.vars[neName] = {}; }, { sheet: null, layer: neName, ne: { name: '' } }); self.toast('Ambiente ' + neName + ' criado em ' + p.name); }
+    };
+
+    // ---------- delete
+    var cd = s.confirmDel;
+    var del = {};
+    if (cd && p) {
+      var bv = (p.vars.base || {})[cd.key];
+      del = {
+        title: 'Apagar ' + cd.key + ' de ' + (cd.layer === 'base' ? 'Base' : cd.layer) + '?',
+        desc: cd.layer === 'base' ? 'Os ambientes que não sobrescrevem esta variável deixam de recebê-la. Não dá para desfazer.'
+          : (cd.ovr ? 'O valor da Base volta a valer para ' + cd.key + ' em ' + cd.layer + '.' : 'Não dá para desfazer.'),
+        go: function () { self.mutate(function (ps2, p2) { delete p2.vars[cd.layer][cd.key]; }, { confirmDel: null, revealed: null }); self.toast(cd.key + ' apagada'); }
+      };
+    }
+
+    var sheet = s.sheet;
+    return {
+      s: s, c: c, st: st,
+      mbBtnBg: s.menuOpen ? (dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.12)') : 'transparent',
+      mbLocked: !s.unlocked, mbIdle: s.unlocked && !anyActive, mbActive: anyActive,
+      mbLockedMenu: !s.unlocked, mbOpenMenu: s.unlocked,
+      lockedStatus: s.screen === 'missing' ? 'Chave do cofre não encontrada' : 'Travou ao bloquear a tela, às 12:58',
+      menuStatus: 'Cofre destravado · ' + (nActive ? nActive + ' ambiente' + (nActive > 1 ? 's ativos' : ' ativo') : 'nenhum ambiente ativo'),
+      menuProjects: menuProjects, menuTail: menuTail, lockedMenu: lockedMenu,
+      hasSub: s.unlocked && !!sp, subMenu: subMenu, subTop: 105 + 24 * Math.max(subIdx, 0),
+      toggleMenu: function () { self.setState({ menuOpen: !s.menuOpen, sub: null, hl: null, envPop: false, more: false }); },
+      closeMenu: function () { self.setState(close); },
+      menuLeave: function () { if (s.hl && s.hl.indexOf('p:') !== 0) self.setState({ hl: null }); },
+      showDesktopHint: !s.win && !s.menuOpen,
+      showGate: !s.unlocked, showLocked: !s.unlocked && s.screen !== 'missing', showMissing: !s.unlocked && s.screen === 'missing',
+      showApp: s.unlocked,
+      hasProject: !!p, noProjects: ps.length === 0,
+      title: p ? p.name : 'Kista',
+      subtitle: p ? (p.envs.length + 1) + ' camadas · ' + (p.folders.length ? p.folders.length + ' pasta' + (p.folders.length > 1 ? 's' : '') : 'sem pasta') : 'Nenhum projeto',
+      pname: p ? p.name : '',
+      side: side, layers: layers, rows: rows, counts: counts, folders: folders, noFolders: !!p && !p.folders.length,
+      banner: banner, envMenu: envMenu, moreMenu: moreMenu,
+      isEnvLayer: !!p && layer !== 'base', isBaseLayer: !!p && layer === 'base', baseInfo: baseInfo,
+      footer: footer, layerEmpty: layerEmpty, noMatch: noMatch,
+      emptyTitle: 'Nenhuma variável em ' + (layer === 'base' ? 'Base' : layer),
+      hasQuery: !!s.query,
+      steps: [
+        { n: '1', t: 'Crie o projeto e ligue a pasta do repositório.' },
+        { n: '2', t: 'Importe o .env ou adicione variáveis na Base e em cada ambiente.' },
+        { n: '3', t: 'Ative um ambiente. Ao entrar na pasta, o terminal recebe as variáveis.' }
+      ],
+      anyPop: s.envPop || s.more,
+      closePops: function () { self.setState({ envPop: false, more: false, hl: null }); },
+      anySheet: !!sheet || !!cd,
+      sheetImport: sheet === 'import' && !!p, sheetExport: sheet === 'export', sheetRestore: sheet === 'restore',
+      sheetNewVar: sheet === 'newVar' && !!p, sheetNewProj: sheet === 'newProj', sheetNewEnv: sheet === 'newEnv' && !!p, sheetDel: !!cd && !sheet,
+      imp: imp, exp: exp, rb: rb, nv: nv, np: np, ne: ne, del: del,
+      hasToast: !!s.toast,
+      showToggle: this.props.toggle !== false,
+      appLightStyle: seg(!dark), appDarkStyle: seg(dark),
+      setLight: function () { self.setState({ dark: false }); },
+      setDark: function () { self.setState({ dark: true }); },
+      unlock: function () { self.unlock(); },
+      finishUnlock: function () { self.finishUnlock(); },
+      cancelUnlock: function () { clearTimeout(self._ut); self.setState({ unlocking: false }); },
+      lock: function () { self.lock(); },
+      closeWin: function () { self.setState({ win: false, sheet: null, confirmDel: null, envPop: false, more: false }); },
+      openRestore: function () { self.setState({ sheet: 'restore', rb: { file: true, pw: '', mode: 'replace' } }); },
+      newVault: function () { self.setState({ screen: 'main', unlocked: true, projects: [], sel: null }); self.toast('Cofre novo criado · a chave fica no Keychain deste Mac'); },
+      onQuery: function (e) { self.setState({ query: e.target.value }); },
+      clearQuery: function () { self.setState({ query: '' }); },
+      openImport: function () { self.setState({ sheet: 'import', more: false, envPop: false, imp: Object.assign({}, s.imp, { target: layer, text: SAMPLE }) }); },
+      openNewVar: function () { self.setState({ sheet: 'newVar', nv: { key: '', val: '', show: false, layer: layer } }); },
+      openNewEnv: function () { self.setState({ sheet: 'newEnv', ne: { name: '' } }); },
+      openNewProject: function () { self.setState({ sheet: 'newProj', np: Object.assign({}, s.np, { fromImport: false }) }); },
+      openNewProjectImport: function () { self.setState({ sheet: 'newProj', np: Object.assign({}, s.np, { fromImport: true, importEnv: true }) }); },
+      closeSheet: function () { self.setState({ sheet: null, confirmDel: null }); },
+      toggleMore: function () { self.setState({ more: !s.more, envPop: false, hl: null }); },
+      toggleEnvPop: function () { self.setState({ envPop: !s.envPop, more: false, hl: null }); },
+      toggleActive: function () {
+        if (!p) return;
+        var a = s.active[p.id];
+        self.setActive(p.id, a ? null : (layer !== 'base' ? layer : p.envs[0]));
+      },
+      toggleInh: function () { self.setState({ showInh: !s.showInh }); },
+      linkFolder: function () {
+        if (!p) return;
+        var base = '~/dev/' + self.slug(p.name), path = base, i = 2;
+        while (p.folders.indexOf(path) >= 0) { path = base + '-' + i; i++; }
+        self.mutate(function (ps2, p2) { p2.folders.push(path); });
+        self.toast('Pasta ligada: ' + path);
+      },
+      onEditVal: function (e) { self.setState({ editVal: e.target.value }); },
+      saveEdit: function () {
+        var k = s.editing, v = s.editVal;
+        self.mutate(function (ps2, p2) { p2.vars[layer][k] = v; }, { editing: null });
+        self.toast(k + ' atualizada em ' + (layer === 'base' ? 'Base' : layer));
+      },
+      cancelEdit: function () { self.setState({ editing: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
