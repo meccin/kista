@@ -15,6 +15,10 @@ extension Color {
   static let kistaWarning = dynamic(0x8F5200, 0xFFB340)
   static let kistaDanger = dynamic(0xC0392B, 0xFF6B5E)
   static let kistaPetrol = dynamic(0x13606F, 0x13606F)
+  static let kistaWindow = dynamic(0xFFFFFF, 0x1F1F21) // window background behind the sidebar panel
+  static let kistaPanel = dynamic(0xF2F2F3, 0x2A2A2D) // sidebar panel
+  static let kistaField = dynamic(0xFFFFFF, 0x2C2C2F) // search capsule and header buttons
+  static let kistaHover = dynamic(0x000000, 0xFFFFFF, 0.05, 0.07)
 
   /// A colour that follows light/dark appearance.
   static func dynamic(_ light: UInt32, _ dark: UInt32, _ lightAlpha: CGFloat = 1, _ darkAlpha: CGFloat = 1) -> Color {

@@ -115,8 +115,6 @@ struct EmptyStateView: View {
     }
     .padding(40)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .navigationTitle("Kista")
-    .navigationSubtitle("No projects")
   }
 
   private func step(_ n: Int, _ text: String) -> some View {

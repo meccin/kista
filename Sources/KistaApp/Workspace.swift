@@ -7,10 +7,14 @@ struct MainView: View {
 
   var body: some View {
     Group {
+      if store.demo == .menu || store.demo == .menuLocked { // DEBUG demo: the menu bar panel, in a window to capture it
+        MenuPanel().padding(.top, 60).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+      } else {
       switch store.phase {
       case .locked: LockedView()
       case .missingKey(let why): MissingKeyView(why: why)
       case .unlocked: Workspace()
+      }
       }
     }
     .tint(.kistaAccent)
@@ -52,18 +56,30 @@ struct Workspace: View {
   @State private var draft = ""
 
   var body: some View {
-    NavigationSplitView {
+    // Custom layout instead of NavigationSplitView: the design's inset sidebar panel and header (§4.3).
+    HStack(spacing: 0) {
       ProjectSidebar(sheet: $sheet, dialog: $dialog)
-        .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 280)
-    } detail: {
-      if store.vault.projects.isEmpty {
-        EmptyStateView(sheet: $sheet)
-      } else if let id = store.selection, store.project(id) != nil {
-        ProjectDetail(project: store.binding(project: id), sheet: $sheet, dialog: $dialog).id(id)
-      } else {
-        ContentUnavailableView("Choose a project", systemImage: "shippingbox")
+      Group {
+        if store.vault.projects.isEmpty {
+          VStack(spacing: 0) {
+            DetailHeader(title: "Kista", subtitle: "No projects") { EmptyView() }
+            EmptyStateView(sheet: $sheet)
+          }
+        } else if let id = store.selection, store.project(id) != nil {
+          ProjectDetail(project: store.binding(project: id), sheet: $sheet, dialog: $dialog).id(id)
+        } else {
+          VStack(spacing: 0) {
+            DetailHeader(title: "Kista", subtitle: plural(store.vault.projects.count, "project")) { EmptyView() }
+            ContentUnavailableView("Choose a project", systemImage: "shippingbox")
+          }
+        }
       }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+    .background(Color.kistaWindow)
+    .ignoresSafeArea(.container, edges: .top) // draw under the toolbar, next to the window buttons
+    .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+    .toolbar(removing: .title)
     .sheet(item: $sheet) { SheetHost(kind: $0, sheet: $sheet) }
     .onAppear(perform: openDemoSheet)
     .onChange(of: dialog) { if dialog != nil { draft = currentName } } // never reset on dismiss: the action may run after
@@ -165,60 +181,143 @@ struct ProjectSidebar: View {
   @Binding var dialog: Dialog?
 
   var body: some View {
-    @Bindable var store = store
-    List(selection: $store.selection) {
-      Section("Projects") {
-        if store.vault.projects.isEmpty { Text("No projects yet").foregroundStyle(.secondary) }
-        ForEach(store.vault.projects) { p in
-          ProjectRow(project: p)
-            .tag(p.id)
-            .contextMenu {
-              Button("Rename…") { dialog = .renameProject(p.id) }
-              Button("Delete…", role: .destructive) { dialog = .deleteProject(p.id) }
-            }
+    VStack(alignment: .leading, spacing: 0) {
+      Color.clear.frame(height: 46) // the window buttons sit here
+      Text("Projects").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+        .padding(.horizontal, 18).padding(.bottom, 6)
+      ScrollView {
+        VStack(spacing: 2) {
+          if store.vault.projects.isEmpty {
+            Text("No projects yet.").font(.system(size: 12)).foregroundStyle(.secondary)
+              .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10)
+          }
+          ForEach(store.vault.projects) { p in
+            ProjectRow(project: p, selected: store.selection == p.id)
+              .onTapGesture { store.selection = p.id }
+              .contextMenu {
+                Button("Rename…") { dialog = .renameProject(p.id) }
+                Button("Delete…", role: .destructive) { dialog = .deleteProject(p.id) }
+              }
+          }
         }
+        .padding(.horizontal, 8)
       }
-    }
-    .listStyle(.sidebar)
-    .safeAreaInset(edge: .bottom, spacing: 0) {
+      Divider().padding(.horizontal, 10)
       HStack {
         Button { sheet = .newProject(importAfter: false) } label: { Label("New Project", systemImage: "plus") }
         Spacer()
-        Button { store.lock(reason: .manual) } label: { Image(systemName: "lock") }.help("Lock Vault (⌘L)")
-          .accessibilityLabel("Lock Vault")
+        Button { store.lock(reason: .manual) } label: { Image(systemName: "lock") }
+          .help("Lock Vault (⌘L)").accessibilityLabel("Lock Vault")
       }
       .buttonStyle(.borderless)
+      .foregroundStyle(.primary)
       .font(.system(size: 13))
       .padding(.horizontal, 14)
       .frame(height: 42)
-      .overlay(alignment: .top) { Divider().padding(.horizontal, 10) }
     }
+    .frame(width: 220)
+    .background(Color.kistaPanel, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color(nsColor: .separatorColor).opacity(0.5), lineWidth: 0.5))
+    .padding(8)
   }
 }
 
 struct ProjectRow: View {
   @Environment(Store.self) private var store
-  @Environment(\.backgroundProminence) private var prominence // .increased while the row is selected
   let project: Project
+  let selected: Bool
+  @State private var hover = false
 
   var body: some View {
     let on = project.envs.first { $0.id == store.active[project.id] }
     HStack(spacing: 9) {
-      Image(systemName: "shippingbox").font(.system(size: 13)).foregroundStyle(prominence == .increased ? .primary : Color.kistaAccentText)
+      Image(systemName: "shippingbox").font(.system(size: 13)).foregroundStyle(selected ? .white : Color.kistaAccentText)
       VStack(alignment: .leading, spacing: 1) {
-        Text(project.name.isEmpty ? "Untitled" : project.name).font(.system(size: 13)).lineLimit(1)
+        Text(project.name.isEmpty ? "Untitled" : project.name).font(.system(size: 13, weight: selected ? .medium : .regular))
+          .foregroundStyle(selected ? .white : .primary).lineLimit(1)
         HStack(spacing: 4) {
           if let on {
             Circle().fill(Color.kistaGold).frame(width: 6, height: 6)
-            Text("\(on.name) on").foregroundStyle(prominence == .increased ? .primary : Color.kistaGoldText)
+            Text("\(on.name) on").foregroundStyle(selected ? Color.white.opacity(0.9) : Color.kistaGoldText)
           } else {
-            Text(project.folders.isEmpty ? "no folder" : "off").foregroundStyle(.secondary)
+            Text(project.folders.isEmpty ? "no folder" : "off").foregroundStyle(selected ? Color.white.opacity(0.75) : .secondary)
           }
         }
         .font(.system(size: 11))
       }
+      Spacer(minLength: 0)
     }
-    .padding(.vertical, 3)
+    .padding(.horizontal, 10)
+    .frame(height: 42)
+    .background(selected ? Color.kistaAccent : hover ? Color.kistaHover : .clear,
+                in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    .contentShape(Rectangle())
+    .onHover { hover = $0 }
+  }
+}
+
+/// The 52 pt row at the top of the content, level with the window buttons: title + subtitle, then controls.
+struct DetailHeader<Trailing: View>: View {
+  let title: String
+  let subtitle: String
+  @ViewBuilder var trailing: Trailing
+
+  var body: some View {
+    HStack(spacing: 10) {
+      VStack(alignment: .leading, spacing: 1) {
+        Text(title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+        Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+      }
+      Spacer(minLength: 12)
+      trailing
+    }
+    .padding(.leading, 12)
+    .padding(.trailing, 16)
+    .frame(height: 52)
+  }
+}
+
+/// Search capsule (200 × 30). ⌘F focuses it.
+struct SearchField: View {
+  @Binding var text: String
+  @FocusState private var focused: Bool
+
+  var body: some View {
+    HStack(spacing: 6) {
+      Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(.secondary)
+      TextField("Search key", text: $text).textFieldStyle(.plain).font(.system(size: 13)).focused($focused)
+      if !text.isEmpty {
+        Button { text = "" } label: { Image(systemName: "xmark.circle.fill") }.buttonStyle(.plain).foregroundStyle(.tertiary)
+      }
+    }
+    .padding(.horizontal, 10)
+    .frame(width: 200, height: 30)
+    .background(Color.kistaField, in: Capsule())
+    .overlay(Capsule().strokeBorder(focused ? Color.kistaAccentText.opacity(0.6) : Color(nsColor: .separatorColor), lineWidth: focused ? 1 : 0.5))
+    .background { Button("") { focused = true }.keyboardShortcut("f").opacity(0) }
+  }
+}
+
+/// An icon button for the header capsules.
+struct HeaderIcon: View {
+  let symbol: String
+  let help: String
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: symbol).font(.system(size: 14)).frame(width: 34, height: 30).contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .help(help)
+    .accessibilityLabel(help)
+  }
+}
+
+extension View {
+  /// Bordered capsule behind header controls.
+  func headerCapsule() -> some View {
+    background(Color.kistaField, in: Capsule()).overlay(Capsule().strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5))
   }
 }
 
@@ -242,16 +341,24 @@ struct ProjectDetail: View {
 
   var body: some View {
     let rows = project.rows(layer: env?.id, showInherited: showInherited, query: query)
-    VStack(alignment: .leading, spacing: 12) {
-      FolderRow(project: $project)
-      ActiveBanner(project: project, layer: env?.id)
-      LayerBar(project: project, layer: $layer, showInherited: $showInherited, sheet: $sheet, dialog: $dialog)
-      VariablesTable(rows: rows, query: query, layerName: env?.name ?? "Base", revealed: revealed, editing: editing,
-                     draft: $draft, actions: actions)
+    VStack(alignment: .leading, spacing: 0) {
+      DetailHeader(title: project.name.isEmpty ? "Untitled" : project.name,
+                   subtitle: "\(plural(project.envs.count + 1, "layer")) · \(plural(project.folders.count, "folder"))") {
+        EmptyView()
+      }
+      VStack(alignment: .leading, spacing: 12) {
+        FolderRow(project: $project)
+        ActiveBanner(project: project, layer: env?.id)
+        LayerBar(project: project, layer: $layer, showInherited: $showInherited, sheet: $sheet, dialog: $dialog)
+        VariablesTable(rows: rows, query: query, layerName: env?.name ?? "Base", revealed: revealed, editing: editing,
+                       draft: $draft, actions: actions)
+      }
+      .padding(.leading, 12)
+      .padding(.trailing, 16)
+      .padding(.top, 4)
+      .padding(.bottom, 12)
+      StatusBar(project: project, env: env)
     }
-    .padding(.horizontal, 20)
-    .padding(.vertical, 12)
-    .safeAreaInset(edge: .bottom, spacing: 0) { StatusBar(project: project, env: env) }
     .overlay(alignment: .bottom) {
       if let toast {
         Text(toast).font(.system(size: 12)).padding(.horizontal, 14).frame(height: 30)
@@ -259,10 +366,12 @@ struct ProjectDetail: View {
           .padding(.bottom, 46).transition(.opacity)
       }
     }
-    .navigationTitle(project.name.isEmpty ? "Untitled" : project.name)
-    .navigationSubtitle("\(plural(project.envs.count + 1, "layer")) · \(plural(project.folders.count, "folder"))")
-    .searchable(text: $query, placement: .toolbar, prompt: "Search key")
-    .toolbar { toolbar }
+    .toolbar {
+      ToolbarSpacer(.flexible) // push the controls to the trailing edge, like the design
+      ToolbarItem { SearchField(text: $query) }.sharedBackgroundVisibility(.hidden)
+      ToolbarItem { headerButtons.padding(.leading, 8) }.sharedBackgroundVisibility(.hidden)
+      ToolbarItem { moreMenu.padding(.leading, 8) }.sharedBackgroundVisibility(.hidden)
+    }
     .onAppear {
       let focus = store.focusLayer.flatMap { id in project.envs.contains { $0.id == id } ? id : nil }
       layer = focus ?? store.active[project.id]
@@ -274,31 +383,43 @@ struct ProjectDetail: View {
     .onDisappear { hideTask?.cancel() }
   }
 
-  @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-    ToolbarItemGroup {
-      Button { sheet = .importEnv(project: project.id, layer: env?.id, file: nil) } label: {
-        Label("Import .env", systemImage: "square.and.arrow.down")
+  /// [Import .env | Add Variable] in one bordered capsule.
+  private var headerButtons: some View {
+    HStack(spacing: 0) {
+      HeaderIcon(symbol: "square.and.arrow.down", help: "Import .env (⇧⌘I)") {
+        sheet = .importEnv(project: project.id, layer: env?.id, file: nil)
       }
-      .help("Import .env (⇧⌘I)").keyboardShortcut("i", modifiers: [.command, .shift])
-      Button { sheet = .newVariable(project: project.id, layer: env?.id) } label: { Label("Add Variable", systemImage: "plus") }
-        .help("Add Variable (⌘N)").keyboardShortcut("n")
+      .keyboardShortcut("i", modifiers: [.command, .shift])
+      HeaderIcon(symbol: "plus", help: "Add Variable (⌘N)") { sheet = .newVariable(project: project.id, layer: env?.id) }
+        .keyboardShortcut("n")
     }
-    ToolbarItem {
-      Menu {
-        Button(env.map { "Copy \($0.name) as .env (with Base)" } ?? "Copy Base as .env") {
-          store.copy(DotEnv.render(env.flatMap { project.merged($0.id) } ?? project.base))
-          show("\(env?.name ?? "Base") copied as .env · clipboard clears in 60 s")
-        }
-        Divider()
-        Button("Rename Project…") { dialog = .renameProject(project.id) }
-        Button("Export Backup…") { sheet = .exportBackup }
-        Button("Import Backup…") { sheet = .importBackup }
-        Divider()
-        Button("Delete Project…", role: .destructive) { dialog = .deleteProject(project.id) }
-      } label: { Label("More", systemImage: "ellipsis") }
-      .menuIndicator(.hidden)
-      .help("More")
+    .padding(.horizontal, 2)
+    .headerCapsule()
+  }
+
+  private var moreMenu: some View {
+    Menu {
+      Button(env.map { "Copy \($0.name) as .env (with Base)" } ?? "Copy Base as .env") {
+        store.copy(DotEnv.render(env.flatMap { project.merged($0.id) } ?? project.base))
+        show("\(env?.name ?? "Base") copied as .env · clipboard clears in 60 s")
+      }
+      Divider()
+      Button("Rename Project…") { dialog = .renameProject(project.id) }
+      Button("Export Backup…") { sheet = .exportBackup }
+      Button("Import Backup…") { sheet = .importBackup }
+      Divider()
+      Button("Delete Project…", role: .destructive) { dialog = .deleteProject(project.id) }
+    } label: {
+      Image(systemName: "ellipsis").font(.system(size: 14)).frame(width: 30, height: 30).contentShape(Circle())
     }
+    .menuStyle(.button)
+    .buttonStyle(.plain)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .background(Color.kistaField, in: Circle())
+    .overlay(Circle().strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5))
+    .padding(.trailing, 10)
+    .help("More")
   }
 
   private var actions: RowActions {
@@ -646,7 +767,6 @@ struct StatusBar: View {
     .foregroundStyle(.secondary)
     .padding(.horizontal, 20)
     .frame(height: 30)
-    .background(.bar)
     .overlay(alignment: .top) { Divider() }
   }
 }
