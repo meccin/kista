@@ -6,7 +6,7 @@ import KistaCore
 /// With KISTA_DEMO_SHOT it saves a PNG of each window and quits.
 enum DemoScreen: String {
   case main, staging, importEnv, exportBackup, importBackup, newVariable, newProject, newEnv, locked, missingKey, empty
-  case menu, menuLocked
+  case menu, menuLocked, noSelection
 }
 
 extension Store {
@@ -25,7 +25,7 @@ extension Store {
     let billing = Project(name: "Billing")
     vault = screen == .empty ? Vault() : Vault(projects: [atlas, portal, billing])
     active = screen == .empty ? [:] : [atlas.id: local.id]
-    selection = screen == .empty ? nil : atlas.id
+    selection = screen == .empty || screen == .noSelection ? nil : atlas.id
     focusLayer = screen == .staging ? staging.id : local.id
     switch screen {
     case .locked, .menuLocked: lockReason = .screen; lockedAt = Date(); phase = .locked

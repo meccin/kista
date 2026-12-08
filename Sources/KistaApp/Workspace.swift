@@ -80,10 +80,7 @@ struct Workspace: View {
         } else if let id = store.selection, store.project(id) != nil {
           ProjectDetail(project: store.binding(project: id), sheet: $sheet, dialog: $dialog).id(id)
         } else {
-          VStack(spacing: 0) {
-            DetailHeader(title: "Kista", subtitle: plural(store.vault.projects.count, "project")) { EmptyView() }
-            ContentUnavailableView("Choose a project", systemImage: "shippingbox")
-          }
+          ContentUnavailableView("Choose a project", systemImage: "shippingbox")
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
