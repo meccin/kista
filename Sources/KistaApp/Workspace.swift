@@ -8,7 +8,16 @@ struct MainView: View {
   var body: some View {
     Group {
       if store.demo == .menu || store.demo == .menuLocked { // DEBUG demo: the menu bar panel, in a window to capture it
-        MenuPanel().padding(.top, 60).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        ZStack(alignment: .top) {
+          LinearGradient(colors: [Color(red: 0.72, green: 0.83, blue: 0.94), Color(red: 0.93, green: 0.86, blue: 0.95)],
+                         startPoint: .topLeading, endPoint: .bottomTrailing)
+          MenuPanel()
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.18), radius: 16, y: 6)
+            .padding(.top, 80)
+        }
+        .ignoresSafeArea()
       } else {
       switch store.phase {
       case .locked: LockedView()

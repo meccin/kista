@@ -9,7 +9,8 @@ let demoScreen: DemoScreen? = nil
 
 // Another Kista already answers on the socket: leave, so we do not steal its socket.
 if demoScreen == nil, Wire.request(Request(cmd: "ping", cwd: "/")) != nil { exit(0) }
-NSApplication.shared.setActivationPolicy(.accessory) // menu bar only, also under `swift run`
+// Menu bar only (also under `swift run`); the demo is a regular app so it can come to the front for screenshots.
+NSApplication.shared.setActivationPolicy(demoScreen == nil ? .accessory : .regular)
 if demoScreen == nil {
   // Every window and sheet stays out of screenshots and screen sharing (agents with computer use).
   NotificationCenter.default.addObserver(forName: NSWindow.didUpdateNotification, object: nil, queue: .main) { note in
@@ -19,6 +20,12 @@ if demoScreen == nil {
 #if DEBUG
 if ProcessInfo.processInfo.environment["KISTA_DEMO_DARK"] != nil { NSApplication.shared.appearance = NSAppearance(named: .darkAqua) }
 if let prefix = ProcessInfo.processInfo.environment["KISTA_DEMO_SHOT"] { MainActor.assumeIsolated { demoSnapshot(to: prefix) } }
+if demoScreen != nil { // bring the demo window forward so controls draw active (for screenshots)
+  DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+    NSRunningApplication.current.activate(options: [.activateAllWindows])
+    NSApp.windows.first { $0.isVisible && $0.frame.width > 240 }?.makeKeyAndOrderFront(nil)
+  }
+}
 #endif
 KistaMain.main()
 
