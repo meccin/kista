@@ -167,3 +167,47 @@ let nasty = ["it's", "a\"b", "$HOME ${X}", "back\\slash", "multi\nline\nvalue", 
     #expect(st.st_mode & 0o777 == 0o600)
   }
 }
+
+@Suite struct RowsTests {
+  let local = Env(name: "local", vars: ["DATABASE_URL": "pg-local", "SMTP_HOST": "smtp-local", "PORT": "3000"])
+  var project: Project { Project(name: "atlas", base: ["SMTP_HOST": "smtp", "SMTP_PASS": "x", "S3": "b"], envs: [local]) }
+
+  @Test func mergedRowsMarkOverridesAndInherited() {
+    let rows = project.rows(layer: local.id, showInherited: true)
+    #expect(rows.map(\.key) == ["DATABASE_URL", "PORT", "S3", "SMTP_HOST", "SMTP_PASS"])
+    #expect(rows.first { $0.key == "SMTP_HOST" }?.kind == .override)
+    #expect(rows.first { $0.key == "SMTP_HOST" }?.value == "smtp-local")
+    #expect(rows.first { $0.key == "S3" }?.kind == .inherited)
+    #expect(project.rows(layer: local.id, showInherited: false).count == 3)
+    #expect(project.rows(layer: local.id, showInherited: true, query: "smtp").map(\.key) == ["SMTP_HOST", "SMTP_PASS"])
+    #expect(project.rows(layer: nil, showInherited: true).allSatisfy { $0.kind == .own })
+  }
+
+  @Test func counts() {
+    #expect(project.counts(layer: local.id) == .init(total: 5, own: 3, inherited: 2, overridden: 1))
+    #expect(project.counts(layer: nil) == .init(total: 3, own: 3, inherited: 0, overridden: 0))
+  }
+
+  @Test func setVar() {
+    var p = project
+    p.setVar("NEW", "1", in: local.id)
+    p.setVar("SMTP_PASS", nil, in: nil)
+    #expect(p.envs[0].vars["NEW"] == "1" && p.base["SMTP_PASS"] == nil)
+  }
+
+  @Test func importPreview() {
+    let parsed = DotEnv.parse("DATABASE_URL=pg-local\nPORT=4000\nREDIS=r\nS3=b\nSMTP_PASS=new")
+    let preview = ImportPreview(parsed: parsed, project: project, destination: local.id)
+    #expect(preview.items.map(\.key) == ["REDIS", "SMTP_PASS", "PORT", "DATABASE_URL", "S3"]) // new, changed, unchanged
+    #expect(preview.count(.new) == 2 && preview.count(.changed) == 1 && preview.count(.unchanged) == 2)
+    #expect(preview.writes == ["REDIS": "r", "SMTP_PASS": "new", "PORT": "4000"]) // S3 equals Base: not copied
+    #expect(preview.items.first { $0.key == "SMTP_PASS" }?.overridesBase == true)
+    #expect(preview.warnings.count == 1 && preview.warnings[0].hasPrefix("S3 already comes from Base"))
+    #expect(ImportPreview(parsed: parsed, project: project, destination: nil).writes.count == 4) // into Base: S3 unchanged
+  }
+
+  @Test func duplicateKeyWarns() {
+    let r = DotEnv.parse("A=1\nB=2\nA=3")
+    #expect(r.vars["A"] == "3" && r.warnings == ["Line 3: A appears again (line 1); the last value wins."])
+  }
+}

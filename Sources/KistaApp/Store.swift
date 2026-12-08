@@ -7,6 +7,7 @@ import Security
 import SwiftUI
 
 enum Phase: Equatable { case locked, missingKey(String), unlocked }
+enum LockReason { case launch, manual, screen, sleep, idle }
 
 /// What the socket server reads (another thread). The app swaps the whole value on every change.
 final class SharedSnapshot: @unchecked Sendable {
@@ -19,6 +20,7 @@ final class SharedSnapshot: @unchecked Sendable {
 @Observable @MainActor final class Store {
   static let dir = URL(fileURLWithPath: NSHomeDirectory()).appending(path: "Library/Application Support/Kista")
   static let vaultURL = dir.appending(path: "vault")
+  static let oldVaults = dir.appending(path: "Old vaults")
   static let idleLimit: TimeInterval = 8 * 3600
 
   var phase: Phase = .locked { didSet { publish() } }
@@ -29,16 +31,23 @@ final class SharedSnapshot: @unchecked Sendable {
     }
   }
   var active: [UUID: UUID] = [:] { didSet { publish() } } // project → environment; memory only, never on disk
+  var selection: UUID? // project shown in the window; the menu bar can set it
+  var focusLayer: UUID? // a sheet that created an environment asks the detail view to show it
   var message: String?
+  var lockReason = LockReason.launch
+  var lockedAt: Date?
   /// Error from the last save (nil = written). Anything that deletes outside data (the imported .env) checks this first.
   @ObservationIgnored private(set) var saveError: Error?
 
+  let demo: DemoScreen? // DEBUG only: fake vault, no Keychain, no socket, no disk
   @ObservationIgnored private var key: SymmetricKey?
   // Starts random: a shell left idle across an app restart must not match its old token against the new one.
   @ObservationIgnored private var revision = Int.random(in: 1...1_000_000_000)
   @ObservationIgnored private let shared = SharedSnapshot()
 
-  init() {
+  init(demo: DemoScreen? = nil) {
+    self.demo = demo
+    if let demo { loadDemo(demo); return }
     let shared = shared
     do {
       let fd = try Wire.listen()
@@ -47,14 +56,14 @@ final class SharedSnapshot: @unchecked Sendable {
 
     DistributedNotificationCenter.default().addObserver(
       forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main
-    ) { [weak self] _ in MainActor.assumeIsolated { self?.lock() } }
+    ) { [weak self] _ in MainActor.assumeIsolated { self?.lock(reason: .screen) } }
     NSWorkspace.shared.notificationCenter.addObserver(
       forName: NSWorkspace.willSleepNotification, object: nil, queue: .main
-    ) { [weak self] _ in MainActor.assumeIsolated { self?.lock() } }
+    ) { [weak self] _ in MainActor.assumeIsolated { self?.lock(reason: .sleep) } }
     Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated {
         let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
-        if idle > Self.idleLimit { self?.lock() }
+        if idle > Self.idleLimit { self?.lock(reason: .idle) }
       }
     }
   }
@@ -62,6 +71,7 @@ final class SharedSnapshot: @unchecked Sendable {
   // MARK: lock / unlock
 
   func unlock() {
+    if demo != nil { phase = .unlocked; return }
     LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "unlock the vault") { ok, error in
       Task { @MainActor in
         if ok { self.open(); return }
@@ -79,7 +89,7 @@ final class SharedSnapshot: @unchecked Sendable {
     case .failed(let status):
       message = "The Keychain refused the vault key (\(status))."
     case .notFound where exists:
-      phase = .missingKey("The vault key is not in the Keychain.")
+      phase = .missingKey("The vault file is on this Mac, but the key that decrypts it isn't in the Keychain.")
     case .notFound: // first run
       let k = SymmetricKey(size: .bits256)
       let status = Keychain.set(k.withUnsafeBytes { Data($0) })
@@ -91,7 +101,7 @@ final class SharedSnapshot: @unchecked Sendable {
       let k = SymmetricKey(data: data)
       if exists {
         guard let blob = try? Data(contentsOf: Self.vaultURL), let plain = try? Crypto.open(blob, key: k)
-        else { phase = .missingKey("The Keychain key does not open this vault."); return }
+        else { phase = .missingKey("The key in the Keychain does not open this vault file."); return }
         guard let v = try? JSONDecoder().decode(Vault.self, from: plain)
         else { phase = .missingKey("The vault opened, but its format was not recognized."); return }
         vault = v // still locked: does not write back
@@ -103,15 +113,17 @@ final class SharedSnapshot: @unchecked Sendable {
   }
 
   /// Keeps `active` (IDs only): the next unlock restores what was on.
-  func lock() {
+  func lock(reason: LockReason) {
     guard phase == .unlocked else { return }
+    lockReason = reason
+    lockedAt = Date()
     phase = .locked
     key = nil
     vault = Vault()
   }
 
   private func save() {
-    guard let key else { return }
+    guard demo == nil, let key else { return }
     do {
       let sealed = try Crypto.seal(JSONEncoder().encode(vault), key: key)
       try FileManager.default.createDirectory(at: Self.dir, withIntermediateDirectories: true,
@@ -131,45 +143,72 @@ final class SharedSnapshot: @unchecked Sendable {
     shared.set(Snapshot(vault: phase == .unlocked ? vault : nil, active: active, revision: revision))
   }
 
-  // MARK: backup
+  // MARK: activation
+
+  /// A project needs a linked folder before an environment can be on (the hook matches by folder).
+  func setActive(_ env: UUID?, for pid: UUID) {
+    if env != nil, vault.projects.first(where: { $0.id == pid })?.folders.isEmpty != false { return }
+    active[pid] = env
+  }
+
+  func activeBinding(_ pid: UUID) -> Binding<UUID?> {
+    Binding(get: { self.active[pid] }, set: { self.setActive($0, for: pid) })
+  }
+
+  // MARK: backup and recovery
 
   func exportBackup(to url: URL, password: String) throws {
     try Crypto.backup(JSONEncoder().encode(vault), password: password).write(to: url, options: .atomic)
   }
 
-  /// Unlocked: replaces the vault. Missing key: sets the unreadable file and the old key (if any) aside,
-  /// then starts over with a new key. Nothing is deleted: together they still open the old vault.
-  func importBackup(from url: URL, password: String) throws {
+  /// Unlocked: merges (backup wins per project) or replaces. Missing key: the unreadable vault is set aside and the
+  /// backup becomes the vault, with a new key.
+  func importBackup(from url: URL, password: String, replace: Bool) throws {
     let v = try JSONDecoder().decode(Vault.self, from: Crypto.restore(Data(contentsOf: url), password: password))
     switch phase {
     case .unlocked:
-      vault = v
+      if replace { vault = v; return }
+      var merged = vault
+      for p in v.projects {
+        if let i = merged.projects.firstIndex(where: { $0.id == p.id }) { merged.projects[i] = p } else { merged.projects.append(p) }
+      }
+      vault = merged
     case .missingKey:
-      let stamp = Int(Date().timeIntervalSince1970)
-      if case .found(let old) = Keychain.read() {
-        let status = Keychain.set(old, account: "vault-key.old-\(stamp)")
-        guard status == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
-      }
-      if FileManager.default.fileExists(atPath: Self.vaultURL.path) {
-        try FileManager.default.moveItem(at: Self.vaultURL, to: Self.dir.appending(path: "vault.unreadable-\(stamp)"))
-      }
-      let k = SymmetricKey(size: .bits256)
-      let status = Keychain.set(k.withUnsafeBytes { Data($0) })
-      guard status == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
-      key = k
-      vault = v
-      phase = .unlocked
-      save()
+      try startOver(with: v)
     case .locked:
       break // the UI only offers import when unlocked or when the key is missing
     }
   }
 
-  // MARK: helpers for the views
-
-  func activeBinding(_ pid: UUID) -> Binding<UUID?> {
-    Binding(get: { self.active[pid] }, set: { self.active[pid] = $0 })
+  /// "Create New Vault…" on the key-not-found screen.
+  func createNewVault() {
+    do { try startOver(with: Vault()) } catch { message = "Could not create a new vault: \(error.localizedDescription)" }
   }
+
+  /// Nothing is deleted: the old file goes to "Old vaults" and the old key (if any) stays in the Keychain under
+  /// another name, so together they still open the old vault if the key turns up.
+  private func startOver(with v: Vault) throws {
+    let stamp = Date().formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false))
+      .replacingOccurrences(of: ":", with: "")
+    if case .found(let old) = Keychain.read() {
+      let status = Keychain.set(old, account: "vault-key.old-\(stamp)")
+      guard status == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
+    }
+    if FileManager.default.fileExists(atPath: Self.vaultURL.path) {
+      try FileManager.default.createDirectory(at: Self.oldVaults, withIntermediateDirectories: true,
+                                              attributes: [.posixPermissions: 0o700])
+      try FileManager.default.moveItem(at: Self.vaultURL, to: Self.oldVaults.appending(path: "vault-\(stamp)"))
+    }
+    let k = SymmetricKey(size: .bits256)
+    let status = Keychain.set(k.withUnsafeBytes { Data($0) })
+    guard status == errSecSuccess else { throw NSError(domain: NSOSStatusErrorDomain, code: Int(status)) }
+    key = k
+    vault = v
+    phase = .unlocked
+    save()
+  }
+
+  // MARK: helpers for the views
 
   /// Binding by id: does not crash when the project leaves the list.
   func binding(project id: UUID) -> Binding<Project> {
@@ -177,7 +216,15 @@ final class SharedSnapshot: @unchecked Sendable {
             set: { p in if let i = self.vault.projects.firstIndex(where: { $0.id == id }) { self.vault.projects[i] = p } })
   }
 
-  /// Clipboard marked as concealed (clipboard managers skip it) and cleared after 60s if it is still ours.
+  func project(_ id: UUID) -> Project? { vault.projects.first { $0.id == id } }
+
+  func deleteProject(_ id: UUID) {
+    if selection == id { selection = nil }
+    active[id] = nil
+    vault.projects.removeAll { $0.id == id }
+  }
+
+  /// Clipboard marked as concealed (clipboard managers skip it) and cleared after 60 s if it is still ours.
   func copy(_ text: String) {
     let pb = NSPasteboard.general
     pb.clearContents()

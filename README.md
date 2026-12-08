@@ -33,15 +33,20 @@ kista run -- cmd ──(same socket)──► gets vars ──► exec(cmd)     
 
 ## Use
 
-- **Project:** "+" in the window. Add the repo folder(s) and the environments, then paste or drop your `.env` into
-  **Import .env…** (it can delete the original afterwards). The **Base** layer applies to every environment; an
-  environment overrides any key it repeats.
-- **Turn on:** menu bar → project → environment. In a terminal inside the folder, press Enter: `echo $DATABASE_URL`.
-  `$KISTA_ACTIVE` holds `project/environment` if you want it in your prompt.
+- **Project:** **New Project** in the sidebar: a name, the repo folder and the environments. If the folder has a
+  `.env`, Kista offers to import it into Base and can delete the original afterwards. More folders: **Link Folder…**.
+- **Layers:** the **Base** layer applies to every environment; an environment overrides any key it repeats. In an
+  environment, inherited keys show dimmed ("from Base") and overrides show in gold ("overrides Base").
+- **Values** stay masked. Reveal one at a time (it hides again after 30 s), copy, edit, or override a Base value in
+  the current environment. Search filters by key.
+- **Turn on:** the switch in the project's banner, or menu bar → project → environment. It needs a linked folder.
+  In a terminal inside the folder, press Enter: `echo $DATABASE_URL`. `$KISTA_ACTIVE` holds `project/environment`
+  if you want it in your prompt.
 - **Without touching the shell:** `kista run -- npm run dev` injects into that one process.
 - **Docker Compose:** replace `env_file: .env` with `environment: [DATABASE_URL, …]` (passes values through from the shell).
-- **Export:** **Copy as .env** puts it on the clipboard, marked concealed and cleared after 60 s. To keep a copy or move
-  to another Mac, use **Export Backup…** (a password-encrypted file).
+- **Export:** **… → Copy as .env** puts it on the clipboard, marked concealed and cleared after 60 s. To keep a copy or
+  move to another Mac, use **… → Export Backup…** (a password-encrypted `.kistabak`). **Import Backup…** merges it
+  into the vault or replaces it.
 
 The menu bar icon shows the state: dimmed outline = locked, outline = unlocked with nothing on, solid = an environment is on.
 
@@ -57,7 +62,9 @@ The menu bar icon shows the state: dimmed outline = locked, outline = unlocked w
 - Turning off does not reach processes that are already running: a dev server, container or agent session keeps the
   values until restarted.
 - Leaving the folder unsets the project's keys. A value you had exported before under the same name does not come back.
-- If the Keychain key is lost, the vault file cannot be read: keep a backup. Kista never overwrites a vault it cannot open.
+- If the Keychain key is lost, the vault file cannot be read: keep a backup. Kista never overwrites a vault it cannot
+  open. On that screen, **Import Backup…** or **Create New Vault…** first move the old file to
+  `~/Library/Application Support/Kista/Old vaults/` and keep the old key in the Keychain under another name.
 
 ## Signing and Keychain prompts
 
@@ -87,5 +94,10 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
   (the fish test runs a real fish).
 - `Sources/kista`: the CLI, Foundation only so the hook starts fast (~7 ms).
 - `Sources/KistaApp`: the SwiftUI menu bar app.
+- **Demo mode** (debug builds only), for UI work without Touch ID, the Keychain, the socket or the disk:
+  `KISTA_DEMO=main swift run KistaApp`. Screens: `main`, `staging`, `importEnv`, `newVariable`, `newProject`, `newEnv`,
+  `exportBackup`, `importBackup`, `locked`, `missingKey`, `empty`. Add `KISTA_DEMO_DARK=1` for dark mode and
+  `KISTA_DEMO_SHOT=/tmp/shot` to save each window as a PNG and quit (the translucent sidebar comes out empty).
 - `art/icon.swift` renders `art/icon.png`; the commands in its header turn it into `AppIcon.icns`.
-- `design/`: the icon exploration page (`icons.html`) and the brief for the UI redesign.
+- `design/`: the icon exploration page (`icons.html`), the brief for the UI redesign and the designer's handoff
+  (`HANDOFF.md`, with the prototype in `prototype/`).
