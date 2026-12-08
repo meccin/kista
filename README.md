@@ -2,6 +2,16 @@
 
 A local vault for environment variables on macOS. ("Kista" is Old Norse for chest.)
 
+![Kista's window: a project with its Base layer, the local environment turned on, and masked variables](docs/screenshots/main.png)
+
+## Why
+
+`.env` files sit in plain text inside every repository, and AI coding agents now read whole workspaces. Kista keeps
+those values in an encrypted vault outside the repo and hands them to your shell only where and while you need them:
+inside the project's folder, with an environment explicitly turned on, and only while the vault is unlocked.
+
+## How it works
+
 It replaces the `.env` files in your projects. Variables live in one encrypted file, organized as
 projects → environments (local, staging…) → `KEY=value`. Everything starts off. Turn an environment on and its
 variables appear in fish **only inside that project's folders**. Turn it off, lock the vault, leave the folder or quit
@@ -50,6 +60,12 @@ kista run -- cmd ──(same socket)──► gets vars ──► exec(cmd)     
 
 The menu bar icon shows the state: dimmed outline = locked, outline = unlocked with nothing on, solid = an environment is on.
 Its panel lists the projects with the environment that is on, and turns them on or off without opening the window.
+
+| Overrides and inherited keys (dark) | Importing a `.env` | Menu bar panel |
+|---|---|---|
+| ![A staging environment: inherited keys dimmed, an override in gold](docs/screenshots/staging-dark.png) | ![Import sheet with a preview of new, changed and unchanged keys, and warnings](docs/screenshots/import.png) | ![Menu bar panel listing projects and their active environment](docs/screenshots/menu.png) |
+
+The screenshots come from the debug demo mode, with fake data.
 
 **Open Kista…** opens the window; while it is open, Kista is in the Dock. ⌘W (or the red button) closes the window and
 Kista goes back to the menu bar only. ⌘Q quits Kista, which turns every environment off.
@@ -107,3 +123,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
 - `art/icon.swift` renders `art/icon.png`; the commands in its header turn it into `AppIcon.icns`.
 - `design/`: the icon exploration page (`icons.html`), the brief for the UI redesign and the designer's handoff
   (`HANDOFF.md`, with the prototype in `prototype/`).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
