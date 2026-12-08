@@ -36,6 +36,7 @@ let nasty = ["it's", "a\"b", "$HOME ${X}", "back\\slash", "multi\nline\nvalue", 
     #expect(r.vars["9BAD"] == nil && r.vars["PATH"] == nil)
     #expect(r.vars.count == 8)
     #expect(r.warnings.count == 3) // 9BAD, PATH, no equals sign
+    #expect(r.skipped == 3)
   }
 
   @Test func unclosedQuoteDoesNotEatTheRest() {

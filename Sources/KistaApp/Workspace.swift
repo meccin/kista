@@ -66,15 +66,16 @@ struct Workspace: View {
     }
     .sheet(item: $sheet) { SheetHost(kind: $0, sheet: $sheet) }
     .onAppear(perform: openDemoSheet)
-    .onChange(of: dialog) { draft = currentName }
-    .alert(isRename ? "Rename" : "", isPresented: binding(isRename)) {
+    .onChange(of: dialog) { if dialog != nil { draft = currentName } } // never reset on dismiss: the action may run after
+    // `presenting:` hands each button the dialog it was opened for, so dismissal (dialog = nil) cannot race the action.
+    .alert("Rename", isPresented: binding(isRename), presenting: dialog) { d in
       TextField("Name", text: $draft)
-      Button("Rename", action: rename)
+      Button("Rename") { rename(d) }
       Button("Cancel", role: .cancel) {}
     }
-    .confirmationDialog(deleteTitle, isPresented: binding(isDelete), titleVisibility: .visible) {
-      Button("Delete", role: .destructive, action: delete)
-    } message: { Text(deleteMessage) }
+    .confirmationDialog(deleteTitle, isPresented: binding(isDelete), titleVisibility: .visible, presenting: dialog) { d in
+      Button("Delete", role: .destructive) { delete(d) }
+    } message: { _ in Text(deleteMessage) }
   }
 
   private var isRename: Bool {
@@ -91,10 +92,10 @@ struct Workspace: View {
     }
   }
 
-  private func rename() {
+  private func rename(_ d: Dialog) {
     let name = draft.trimmingCharacters(in: .whitespaces)
     guard !name.isEmpty else { return }
-    switch dialog {
+    switch d {
     case .renameProject(let p): store.binding(project: p).wrappedValue.name = name
     case .renameEnv(let p, let e):
       let b = store.binding(project: p)
@@ -128,8 +129,8 @@ struct Workspace: View {
     }
   }
 
-  private func delete() {
-    switch dialog {
+  private func delete(_ d: Dialog) {
+    switch d {
     case .deleteProject(let p): store.deleteProject(p)
     case .deleteEnv(let p, let e):
       if store.active[p] == e { store.setActive(nil, for: p) }

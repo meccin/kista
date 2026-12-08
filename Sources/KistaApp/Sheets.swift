@@ -153,11 +153,13 @@ struct ImportEnvSheet: View {
   }
 
   var body: some View {
-    let preview = ImportPreview(parsed: DotEnv.parse(source), project: project, destination: destination)
+    let parsed = DotEnv.parse(source)
+    let preview = ImportPreview(parsed: parsed, project: project, destination: destination)
     let n = preview.writes.count
+    let keepOriginal = parsed.skipped > 0 // deleting it would lose the lines that were not imported
     SheetFrame(title: "Import .env", subtitle: "into \(project.name)", width: 560,
                primary: n == 0 ? "Nothing to import" : "Import \(plural(n, "variable"))", primaryEnabled: n > 0) {
-      apply(preview)
+      apply(preview, deleteOriginal: deleteOriginal && !keepOriginal)
     } content: {
       Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 10) {
         GridRow {
@@ -237,10 +239,11 @@ struct ImportEnvSheet: View {
 
       VStack(alignment: .leading, spacing: 2) {
         Toggle("Delete the original .env after importing", isOn: $deleteOriginal).toggleStyle(.checkbox)
-        Text("Permanent: it skips the Trash, which would keep it readable. Only when importing from a file.")
+        Text(keepOriginal ? "Unavailable: \(plural(parsed.skipped, "line")) could not be imported, so the original is kept."
+                          : "Permanent: it skips the Trash, which would keep it readable. Only when importing from a file.")
           .font(.system(size: 11)).foregroundStyle(.secondary).padding(.leading, 20)
       }
-      .disabled(!fromFile || file == nil)
+      .disabled(!fromFile || file == nil || keepOriginal)
     }
     .dropDestination(for: URL.self) { urls, _ in
       guard let url = urls.first else { return false }
@@ -257,7 +260,7 @@ struct ImportEnvSheet: View {
     }
   }
 
-  private func apply(_ preview: ImportPreview) {
+  private func apply(_ preview: ImportPreview, deleteOriginal: Bool) {
     var p = project
     for (k, v) in preview.writes { p.setVar(k, v, in: destination) }
     store.binding(project: projectID).wrappedValue = p // saves the vault (didSet)

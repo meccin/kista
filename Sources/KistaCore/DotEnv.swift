@@ -6,6 +6,8 @@ import Foundation
 public struct DotEnv {
   public var vars: [String: String] = [:]
   public var warnings: [String] = []
+  /// Lines that held something but were not imported (no "=", bad key, unclosed quote).
+  public var skipped = 0
 
   public static func parse(_ text: String) -> DotEnv {
     var r = DotEnv()
@@ -18,9 +20,9 @@ public struct DotEnv {
       i += 1
       if line.isEmpty || line.hasPrefix("#") { continue }
       if line.hasPrefix("export ") { line = line.dropFirst(7).drop(while: \.isWhitespace) }
-      guard let eq = line.firstIndex(of: "=") else { r.warnings.append("Line \(n): \"\(line)\" has no \"=\" and will be skipped."); continue }
+      guard let eq = line.firstIndex(of: "=") else { r.warnings.append("Line \(n): \"\(line)\" has no \"=\" and will be skipped."); r.skipped += 1; continue }
       let key = line[..<eq].trimmingCharacters(in: .whitespaces)
-      if let problem = keyProblem(key) { r.warnings.append("Line \(n): \(problem); skipped."); continue }
+      if let problem = keyProblem(key) { r.warnings.append("Line \(n): \(problem); skipped."); r.skipped += 1; continue }
       var rest = String(line[line.index(after: eq)...].drop(while: { $0 == " " || $0 == "\t" }))
 
       let value: String
@@ -29,7 +31,7 @@ public struct DotEnv {
         let resume = i
         var end = closingQuote(body, q)
         while end == nil, i < lines.count { body += "\n" + lines[i]; i += 1; end = closingQuote(body, q) }
-        guard let end else { r.warnings.append("Line \(n): unclosed quote in \(key); skipped."); i = resume; continue }
+        guard let end else { r.warnings.append("Line \(n): unclosed quote in \(key); skipped."); r.skipped += 1; i = resume; continue }
         let raw = String(body[..<end])
         value = q == "\"" ? unescape(raw) : raw
         if q == "\"", raw.contains("${") { r.warnings.append("\(key): ${…} is not expanded; kept as is.") }
