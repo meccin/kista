@@ -29,7 +29,7 @@ kista run -- cmd ──(same socket)──► gets vars ──► exec(cmd)     
    ```fish
    kista init fish | source
    ```
-4. Open Kista (runestone in the menu bar) → **Unlock…** (Touch ID or your Mac password).
+4. Open Kista (runestone in the menu bar) → **Unlock with Touch ID…** (or your Mac password).
 
 ## Use
 
@@ -49,6 +49,10 @@ kista run -- cmd ──(same socket)──► gets vars ──► exec(cmd)     
   into the vault or replaces it.
 
 The menu bar icon shows the state: dimmed outline = locked, outline = unlocked with nothing on, solid = an environment is on.
+Its panel lists the projects with the environment that is on, and turns them on or off without opening the window.
+
+**Open Kista…** opens the window; while it is open, Kista is in the Dock. ⌘W (or the red button) closes the window and
+Kista goes back to the menu bar only. ⌘Q quits Kista, which turns every environment off.
 
 ## Security model
 
@@ -95,9 +99,11 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
 - `Sources/kista`: the CLI, Foundation only so the hook starts fast (~7 ms).
 - `Sources/KistaApp`: the SwiftUI menu bar app.
 - **Demo mode** (debug builds only), for UI work without Touch ID, the Keychain, the socket or the disk:
-  `KISTA_DEMO=main swift run KistaApp`. Screens: `main`, `staging`, `importEnv`, `newVariable`, `newProject`, `newEnv`,
-  `exportBackup`, `importBackup`, `locked`, `missingKey`, `empty`. Add `KISTA_DEMO_DARK=1` for dark mode and
-  `KISTA_DEMO_SHOT=/tmp/shot` to save each window as a PNG and quit (the translucent sidebar comes out empty).
+  `KISTA_DEMO=main swift run KistaApp`. Screens: `main`, `staging`, `noSelection`, `empty`, `importEnv`, `newVariable`,
+  `newProject`, `newEnv`, `exportBackup`, `importBackup`, `locked`, `missingKey`, `menu`, `menuLocked` (the menu bar
+  panel shown in a window). Add `KISTA_DEMO_DARK=1` for dark mode. For a faithful picture, capture the demo window with
+  `screencapture -l <window id>`; `KISTA_DEMO_SHOT=/tmp/shot` saves PNGs without Screen Recording permission, but the
+  sidebar comes out empty.
 - `art/icon.swift` renders `art/icon.png`; the commands in its header turn it into `AppIcon.icns`.
 - `design/`: the icon exploration page (`icons.html`), the brief for the UI redesign and the designer's handoff
   (`HANDOFF.md`, with the prototype in `prototype/`).
