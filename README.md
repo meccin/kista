@@ -2,6 +2,9 @@
 
 A local vault for environment variables on macOS. ("Kista" is Old Norse for chest.)
 
+> **Status:** a personal project, version 0.1. It has tests but no security audit, and no prebuilt release: you build
+> it from source. Keep a backup of your values somewhere else.
+
 ![Kista's window: a project with its Base layer, the local environment turned on, and masked variables](docs/screenshots/main.png)
 
 ## Why
@@ -35,7 +38,11 @@ kista run -- cmd ──(same socket)──► gets vars ──► exec(cmd)     
 2. **Build:** `SIGN="Kista Dev" ./build.sh` (or `./build.sh` for ad hoc signing). It installs
    `~/Applications/Kista.app` and `~/.local/bin/kista`. When `codesign` asks to use the certificate's private key,
    click **Allow**, not "Always Allow" (see below).
-3. **fish hook:** add to `~/.config/fish/config.fish`:
+3. **fish hook:** check that `~/.local/bin` is on your PATH (`type kista`). If it is not, run once:
+   ```fish
+   fish_add_path ~/.local/bin
+   ```
+   Then add to `~/.config/fish/config.fish`:
    ```fish
    kista init fish | source
    ```
@@ -95,6 +102,17 @@ To never see it, sign with an *Apple Development* certificate (free with an Appl
 
 Do not answer "Always Allow" when `codesign` asks for the certificate's private key: anything running as you could
 then sign a fake binary that the Keychain trusts.
+
+## Uninstall
+
+Export a backup first if you want to keep the values (**… → Export Backup…**). Then:
+
+1. Quit Kista (⌘Q) and remove the `kista init fish | source` line from `~/.config/fish/config.fish`.
+2. Delete `~/Applications/Kista.app`, `~/.local/bin/kista` and `~/Library/Application Support/Kista/` (the vault,
+   the socket and any old vaults).
+3. In Keychain Access, delete the items named `sh.celo.kista` (the vault key, plus any old keys), or run
+   `security delete-generic-password -s sh.celo.kista` until it says the item could not be found.
+4. If you created the `Kista Dev` certificate, delete it in Keychain Access too.
 
 ## CLI
 
